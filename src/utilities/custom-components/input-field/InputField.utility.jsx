@@ -1,7 +1,7 @@
 /**
  * @file InputField.jsx
  * @module Components/InputField
- * @description A focused text input component for NovaNotes that supports customizable icons,
+ * @description A focused text input component for Lumen that supports customizable icons,
  * secure entry, and multiline support.
  */
 

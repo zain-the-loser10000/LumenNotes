@@ -1,11 +1,11 @@
-# Nova Notes
+# Lumen
 
 > A professional note-taking platform designed for productivity, clarity, and seamless local-first knowledge management.
 
 ---
 
 ✨ Overview
-Nova Notes is a fully offline, high-performance note-taking application focused on delivering a refined experience for capturing ideas and organizing research. By keeping all your data locally on your device, it combines thoughtful design with powerful features to guarantee absolute data privacy, zero latency, and uninterrupted productivity—no internet connection required.
+Lumen is a fully offline, high-performance note-taking application focused on delivering a refined experience for capturing ideas and organizing research. By keeping all your data locally on your device, it combines thoughtful design with powerful features to guarantee absolute data privacy, zero latency, and uninterrupted productivity—no internet connection required.
 
 ---
 
@@ -20,9 +20,9 @@ Nova Notes is a fully offline, high-performance note-taking application focused 
 
 ---
 
-## 🧠 Why Nova Notes
+## 🧠 Why Lumen
 
-Nova Notes is built for users who expect total data ownership, reliability, and clarity. It prioritizes:
+Lumen is built for users who expect total data ownership, reliability, and clarity. It prioritizes:
 
 - **Absolute Privacy:** Your thoughts belong to you. Your data never leaves your device unless you choose to export it.
 - **Zero Latency:** Local-first infrastructure means no loading spinners, no syncing delays, and instantaneous UI updates.
