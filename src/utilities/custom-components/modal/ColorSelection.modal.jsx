@@ -1,140 +1,313 @@
 /**
- * @file ColorSelectionModal.jsx
+ * @file ColorSelection.modal.jsx
  * @module Components/Modal/ColorSelectionModal
- * @description Modal for selecting note colors. Integrates with Redux for state updates.
+ * @description Glass bottom sheet for picking a note color. Each choice is a
+ * small folded page, the same shape the color takes on the note card.
  */
 
-import React from 'react';
+import React, { memo, useEffect, useMemo, useRef, useState } from 'react';
 import {
-  View,
-  Text,
-  StyleSheet,
-  TouchableOpacity,
+  Animated,
   Modal,
   Pressable,
-  Dimensions,
+  StyleSheet,
+  Text,
+  View,
 } from 'react-native';
-import MaterialCommunityIcons from 'react-native-vector-icons/MaterialCommunityIcons';
-import FontAwesome6 from 'react-native-vector-icons/FontAwesome6';
-import { theme } from '../../../styles/Themes';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import Ionicons from 'react-native-vector-icons/Ionicons';
+import {
+  colors,
+  typography,
+  spacing,
+  borderRadius,
+  elevation,
+} from '../../../styles/Themes';
 
-const { width, height } = Dimensions.get('window');
-
-const COLORS = [
-  'transparent',
-  '#E57373',
-  '#FFB74D',
-  '#FFF176',
-  '#A5D6A7',
-  '#80DEEA',
-  '#90CAF9',
-  '#CE93D8',
-  '#F48FB1',
-  '#D7CCC8',
+/** `value: null` leaves the card to choose its own color. */
+const OPTIONS = [
+  { label: 'Auto', value: null },
+  { label: 'Coral', value: '#E57373' },
+  { label: 'Amber', value: '#FFB74D' },
+  { label: 'Lemon', value: '#FFF176' },
+  { label: 'Mint', value: '#A5D6A7' },
+  { label: 'Aqua', value: '#80DEEA' },
+  { label: 'Sky', value: '#90CAF9' },
+  { label: 'Lilac', value: '#CE93D8' },
+  { label: 'Rose', value: '#F48FB1' },
+  { label: 'Sand', value: '#D7CCC8' },
 ];
 
+const FOLD = 18;
+const CUT = FOLD / Math.SQRT2;
+const AUTO_FILL = colors.noteAccents.join(', ');
+/** Far enough to start fully below the screen edge. */
+const HIDDEN_Y = 420;
+
+const range = (value, from, to, inputRange = [0, 1]) =>
+  value.interpolate({
+    inputRange,
+    outputRange: [from, to],
+    extrapolate: 'clamp',
+  });
+
+const Swatch = ({ label, value, isActive, onPress }) => {
+  const fill = value ? `${value}, ${value}` : AUTO_FILL;
+
+  return (
+    <Pressable
+      accessibilityRole="radio"
+      accessibilityLabel={label}
+      accessibilityState={{ selected: isActive }}
+      onPress={onPress}
+      style={({ pressed }) => [styles.swatch, pressed && styles.pressed]}
+    >
+      <View style={[styles.ring, isActive && styles.activeRing]}>
+        <View
+          style={[
+            styles.page,
+            {
+              // First layer cuts the corner out of the color beneath it
+              experimental_backgroundImage: `linear-gradient(225deg, ${colors.surface} 0px, ${colors.surface} ${CUT}px, transparent ${CUT}px), linear-gradient(160deg, ${fill})`,
+            },
+          ]}
+        >
+          {isActive || !value ? (
+            <Ionicons
+              name={isActive ? 'checkmark' : 'sparkles'}
+              size={20}
+              color={colors.ink}
+            />
+          ) : null}
+          <View
+            style={[
+              styles.fold,
+              {
+                experimental_backgroundImage: `linear-gradient(225deg, transparent 50%, ${colors.white}A6 50%)`,
+              },
+            ]}
+          />
+        </View>
+      </View>
+      <Text style={[styles.label, isActive && styles.activeLabel]}>
+        {label}
+      </Text>
+    </Pressable>
+  );
+};
+
+/**
+ * @param {object} props
+ * @param {boolean} props.isVisible
+ * @param {() => void} props.onClose
+ * @param {(color: string|null) => void} props.onSelectColor
+ * @param {string|null} [props.currentColor]
+ */
 const ColorSelectionModal = ({
   isVisible,
   onClose,
   onSelectColor,
   currentColor,
 }) => {
+  const insets = useSafeAreaInsets();
+  const [isMounted, setIsMounted] = useState(isVisible);
+  const progress = useRef(new Animated.Value(0)).current;
+
+  useEffect(() => {
+    if (isVisible) {
+      setIsMounted(true);
+    }
+    const animation = isVisible
+      ? Animated.spring(progress, {
+          toValue: 1,
+          speed: 12,
+          bounciness: 5,
+          useNativeDriver: true,
+        })
+      : Animated.timing(progress, {
+          toValue: 0,
+          duration: 200,
+          useNativeDriver: true,
+        });
+    animation.start(({ finished }) => {
+      if (finished && !isVisible) {
+        setIsMounted(false);
+      }
+    });
+    return () => animation.stop();
+  }, [isVisible, progress]);
+
+  const motion = useMemo(
+    () => ({
+      sheet: { transform: [{ translateY: range(progress, HIDDEN_Y, 0) }] },
+      swatches: OPTIONS.map((_, index) => {
+        const start = 0.3 + index * 0.045;
+        const shown = range(progress, 0, 1, [start, start + 0.3]);
+        return { opacity: shown, transform: [{ scale: shown }] };
+      }),
+    }),
+    [progress],
+  );
+
+  if (!isVisible && !isMounted) {
+    return null;
+  }
+
   return (
     <Modal
-      visible={isVisible}
+      visible
       transparent
-      animationType="fade"
+      statusBarTranslucent
+      animationType="none"
       onRequestClose={onClose}
     >
-      <Pressable style={styles.overlay} onPress={onClose}>
-        <View style={styles.modalContainer}>
-          <Text style={styles.title}>Note colour</Text>
-          <View style={styles.colorGrid}>
-            {COLORS.map(color => (
-              <TouchableOpacity
-                key={color}
-                style={[
-                  styles.colorCircle,
-                  {
-                    backgroundColor:
-                      color === 'transparent' ? '#1d1b1b' : color,
-                  },
-                  color === 'transparent' && styles.noColorBorder,
-                ]}
-                onPress={() =>
-                  onSelectColor(color === 'transparent' ? null : color)
-                }
-              >
-                {/* Show block icon for No Color, otherwise show checkmark */}
-                {color === 'transparent'
-                  ? (!currentColor || currentColor === null) && (
-                      <FontAwesome6
-                        name="droplet-slash"
-                        size={width * 0.06}
-                        color={theme.colors.white}
-                      />
-                    )
-                  : currentColor === color && (
-                      <MaterialCommunityIcons
-                        name="check"
-                        size={width * 0.06}
-                        color="#1d1b1b"
-                      />
-                    )}
-              </TouchableOpacity>
-            ))}
-          </View>
+      <Animated.View style={[styles.scrim, { opacity: progress }]}>
+        <Pressable
+          style={styles.fill}
+          onPress={onClose}
+          accessibilityLabel="Close color picker"
+        />
+      </Animated.View>
+
+      <Animated.View
+        style={[
+          styles.sheet,
+          { paddingBottom: insets.bottom + spacing(3) },
+          motion.sheet,
+        ]}
+      >
+        <View style={styles.grabber} />
+        <Text style={styles.title}>Note color</Text>
+        <Text style={styles.subtitle}>It tints the folded corner</Text>
+
+        <View style={styles.grid} accessibilityRole="radiogroup">
+          {OPTIONS.map(({ label, value }, index) => (
+            <Animated.View
+              key={label}
+              style={[styles.cell, motion.swatches[index]]}
+            >
+              <Swatch
+                label={label}
+                value={value}
+                isActive={(currentColor || null) === value}
+                onPress={() => onSelectColor(value)}
+              />
+            </Animated.View>
+          ))}
         </View>
-      </Pressable>
+      </Animated.View>
     </Modal>
   );
 };
 
-export default ColorSelectionModal;
+export default memo(ColorSelectionModal);
 
 const styles = StyleSheet.create({
-  overlay: {
-    flex: 1,
-    backgroundColor: 'rgba(0,0,0,0.5)',
-    justifyContent: 'center',
-    alignItems: 'center',
+  scrim: {
+    ...StyleSheet.absoluteFill,
+    backgroundColor: colors.scrim,
   },
 
-  modalContainer: {
-    width: width * 0.9,
-    backgroundColor: '#202124',
-    borderRadius: theme.borderRadius.large,
-    padding: height * 0.04,
-    gap: theme.gap(1),
-    elevation: 5,
+  fill: {
+    flex: 1,
+  },
+
+  sheet: {
+    position: 'absolute',
+    left: 0,
+    right: 0,
+    bottom: 0,
+    paddingTop: spacing(1.25),
+    paddingHorizontal: spacing(1.5),
+    borderTopLeftRadius: borderRadius.xlarge,
+    borderTopRightRadius: borderRadius.xlarge,
+    borderWidth: 1,
+    borderBottomWidth: 0,
+    borderColor: colors.glassBorder,
+    backgroundColor: `${colors.surface}F2`,
+    ...elevation.glass,
+  },
+
+  grabber: {
+    alignSelf: 'center',
+    width: 40,
+    height: 4,
+    borderRadius: borderRadius.small,
+    backgroundColor: colors.glassBorder,
+    marginBottom: spacing(2),
   },
 
   title: {
-    color: theme.colors.white,
-    fontSize: theme.typography.fontSize.lg,
-    fontFamily: theme.typography.medium,
-    marginBottom: height * 0.02,
+    paddingHorizontal: spacing(1),
+    fontFamily: typography.bold,
+    fontSize: typography.fontSize.title,
+    color: colors.white,
   },
 
-  colorGrid: {
+  subtitle: {
+    paddingHorizontal: spacing(1),
+    marginBottom: spacing(2),
+    fontFamily: typography.medium,
+    fontSize: typography.fontSize.label,
+    color: colors.textMuted,
+  },
+
+  grid: {
     flexDirection: 'row',
     flexWrap: 'wrap',
-    justifyContent: 'space-between',
-    gap: theme.gap(1.8),
+    rowGap: spacing(1.5),
   },
 
-  colorCircle: {
-    width: width * 0.12,
-    height: width * 0.12,
-    borderRadius: width * 0.08,
-    justifyContent: 'center',
+  cell: {
+    width: '20%',
+  },
+
+  swatch: {
     alignItems: 'center',
-    borderWidth: 2,
-    borderColor: 'rgba(255,255,255,0.1)',
   },
 
-  noColorBorder: {
+  pressed: {
+    opacity: 0.6,
+  },
+
+  ring: {
+    padding: spacing(0.5),
     borderWidth: 2,
-    borderColor: theme.colors.gray,
+    borderColor: 'transparent',
+    borderRadius: borderRadius.large,
+  },
+
+  activeRing: {
+    borderColor: colors.white,
+  },
+
+  page: {
+    width: 46,
+    height: 56,
+    borderRadius: borderRadius.regular,
+    borderTopRightRadius: 0,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+
+  fold: {
+    position: 'absolute',
+    top: 0,
+    right: 0,
+    width: FOLD,
+    height: FOLD,
+    borderBottomLeftRadius: borderRadius.small,
+  },
+
+  label: {
+    marginTop: spacing(0.5),
+    fontFamily: typography.medium,
+    fontSize: typography.fontSize.caption,
+    color: colors.textMuted,
+  },
+
+  activeLabel: {
+    fontFamily: typography.bold,
+    color: colors.white,
   },
 });

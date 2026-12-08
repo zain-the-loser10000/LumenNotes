@@ -1,7 +1,7 @@
 /**
  * @file App.js
  * @module App
- * @description The main entry point of the NovaNotes application.
+ * @description The main entry point of the LumenNotes application.
  */
 
 import React from 'react';

@@ -1,139 +1,120 @@
 /**
- * @file Header.js
- * @module Components/Utility/Header
- * @description
- * A streamlined, Google Keep-inspired header. Features a pill-shaped search bar
- * with a menu trigger and an external user avatar.
+ * @file Header.header.jsx
+ * @module Components/Header
+ * @description Screen header: the search bar (with the menu button inside) and
+ * the avatar of the connected Google account. Fades in on mount.
  */
 
-import React, { useEffect, useRef } from 'react';
+import React, { memo, useEffect, useRef } from 'react';
 import {
-  View,
-  StyleSheet,
-  Dimensions,
   Animated,
-  TouchableOpacity,
   Image,
-  TextInput,
   Platform,
   StatusBar,
+  StyleSheet,
+  Text,
+  TouchableOpacity,
+  View,
 } from 'react-native';
-import MaterialCommunityIcons from 'react-native-vector-icons/MaterialCommunityIcons';
-import { theme } from '../../../../styles/Themes';
-import InputField from '../../input-field/InputField.utility';
+import { useSelector } from 'react-redux';
+import {
+  colors,
+  typography,
+  spacing,
+  borderRadius,
+} from '../../../../styles/Themes';
+import SearchBar from '../../search-bar/SearchBar.utility';
 
-const { width, height } = Dimensions.get('window');
+const PLACEHOLDER_AVATAR = require('../../../../assets/placeHolder/placeholder.png');
 
+/**
+ * @param {object} props
+ * @param {() => void} props.openDrawer
+ * @param {string} props.searchQuery
+ * @param {(text: string) => void} props.setSearchQuery
+ * @param {string} [props.placeholder]
+ * @param {() => void} [props.onPress] - Avatar press.
+ */
 const Header = ({
   openDrawer,
-  userAvatar,
   searchQuery,
   setSearchQuery,
-  placeholder = 'Search Keep',
+  placeholder,
   onPress,
 }) => {
-  const fadeAnim = useRef(new Animated.Value(0)).current;
+  const account = useSelector(state => state.backup.account);
+  const opacity = useRef(new Animated.Value(0)).current;
 
   useEffect(() => {
-    Animated.timing(fadeAnim, {
+    const animation = Animated.timing(opacity, {
       toValue: 1,
       duration: 400,
       useNativeDriver: true,
-    }).start();
-  }, []);
+    });
+    animation.start();
+    return () => animation.stop();
+  }, [opacity]);
 
   return (
-    <Animated.View style={[styles.headerWrapper, { opacity: fadeAnim }]}>
-      {/* Search Bar Pill */}
-      <View style={styles.searchPill}>
-        <TouchableOpacity
-          onPress={openDrawer}
-          style={styles.iconButton}
-          activeOpacity={0.7}
-        >
-          <MaterialCommunityIcons
-            name="menu"
-            size={24}
-            color={theme.colors.gray}
-          />
-        </TouchableOpacity>
+    <Animated.View style={[styles.header, { opacity }]}>
+      <SearchBar
+        value={searchQuery}
+        onChangeText={setSearchQuery}
+        onMenuPress={openDrawer}
+        placeholder={placeholder}
+      />
 
-        <TextInput
-          placeholder={placeholder}
-          value={searchQuery}
-          onChangeText={setSearchQuery}
-          containerStyle={styles.inputContainer}
-          inputStyle={styles.textInput}
-          placeholderTextColor={theme.colors.white + '99'}
-        />
-      </View>
-
-      {/* Avatar Outside the Search Bar */}
-      <TouchableOpacity
-        activeOpacity={0.8}
-        style={styles.avatarWrapper}
-        onPress={onPress}
-      >
-        <Image
-          source={
-            userAvatar
-              ? { uri: userAvatar }
-              : require('../../../../assets/placeHolder/placeholder.png')
-          }
-          style={styles.avatar}
-        />
+      <TouchableOpacity activeOpacity={0.8} onPress={onPress}>
+        {account ? (
+          // The photo covers the initial, which stays if there is none to load
+          <View style={[styles.avatar, styles.initialAvatar]}>
+            <Text style={styles.initial}>
+              {(account.name || account.email).charAt(0).toUpperCase()}
+            </Text>
+            {account.photo ? (
+              <Image source={{ uri: account.photo }} style={styles.photo} />
+            ) : null}
+          </View>
+        ) : (
+          <Image source={PLACEHOLDER_AVATAR} style={styles.avatar} />
+        )}
       </TouchableOpacity>
     </Animated.View>
   );
 };
 
-export default Header;
+export default memo(Header);
 
 const styles = StyleSheet.create({
-  headerWrapper: {
+  header: {
     flexDirection: 'row',
     alignItems: 'center',
-    justifyContent: 'space-between',
-    paddingHorizontal: theme.spacing(2),
+    gap: spacing(1.5),
+    paddingHorizontal: spacing(2),
     marginTop: Platform.OS === 'android' ? StatusBar.currentHeight + 10 : 10,
-    paddingBottom: theme.spacing(1),
-    backgroundColor: 'transparent',
-  },
-
-  searchPill: {
-    flex: 1,
-    flexDirection: 'row',
-    alignItems: 'center',
-    backgroundColor: '#2d2e30',
-    height: 48,
-    borderRadius: 24,
-    paddingHorizontal: theme.spacing(1.5),
-    marginRight: theme.spacing(1.5),
-    ...theme.elevation.depth1,
-  },
-
-  iconButton: {
-    padding: theme.spacing(0.5),
-  },
-
-  inputContainer: {
-    flex: 1,
-    backgroundColor: 'transparent',
-    borderBottomWidth: 0,
-    height: '100%',
-  },
-
-  textInput: {
-    color: theme.colors.white,
-    fontFamily: theme.typography.semiBold,
-    fontSize: theme.typography.fontSize.sm,
-    marginLeft: theme.spacing(1),
+    paddingBottom: spacing(1),
   },
 
   avatar: {
-    width: width * 0.11,
-    height: width * 0.11, // must match width
-    borderRadius: (width * 0.25) / 2,
-    resizeMode: 'cover',
+    width: 44,
+    height: 44,
+    borderRadius: borderRadius.circle,
+  },
+
+  initialAvatar: {
+    alignItems: 'center',
+    justifyContent: 'center',
+    overflow: 'hidden',
+    backgroundColor: colors.navArchive,
+  },
+
+  initial: {
+    fontFamily: typography.bold,
+    fontSize: typography.fontSize.sm,
+    color: colors.white,
+  },
+
+  photo: {
+    ...StyleSheet.absoluteFill,
   },
 });

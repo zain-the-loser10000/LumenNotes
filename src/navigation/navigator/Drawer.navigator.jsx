@@ -1,181 +1,301 @@
 /**
- * @fileOverview CustomDrawer.jsx
- * @module Components/Navigation/CustomDrawer
- * @description Defines a custom drawer component that provides a sleek and intuitive navigation experience.
+ * @file Drawer.navigator.jsx
+ * @module Navigation/CustomDrawer
+ * @description Left side drawer that wraps the active screen: gradient panel with
+ * the brand header, animated menu rows and a footer action. The panel slides in first and
+ * the rows follow one after another.
  */
 
-import React, { useRef, useState, useEffect } from 'react';
+import React, {
+  cloneElement,
+  useCallback,
+  useEffect,
+  useMemo,
+  useRef,
+  useState,
+} from 'react';
 import {
-  StyleSheet,
-  View,
-  Text,
   Animated,
-  Dimensions,
-  TouchableOpacity,
-  TouchableWithoutFeedback,
-  ScrollView,
   BackHandler,
+  Easing,
   Image,
-  StatusBar,
-  Platform,
+  Keyboard,
+  Pressable,
+  ScrollView,
+  StyleSheet,
+  Text,
+  View,
 } from 'react-native';
-import MaterialCommunityIcons from 'react-native-vector-icons/MaterialCommunityIcons';
-import { theme } from '../../styles/Themes';
+import { useNavigation } from '@react-navigation/native';
+import DeviceInfo from 'react-native-device-info';
+import LinearGradient from 'react-native-linear-gradient';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import Ionicons from 'react-native-vector-icons/Ionicons';
+import {
+  colors,
+  typography,
+  spacing,
+  borderRadius,
+  elevation,
+} from '../../styles/Themes';
+import Button from '../../utilities/custom-components/button/Button.utility';
+import { MenuTiltContext } from '../../utilities/custom-components/menu-button/MenuButton.utility';
+import { useResponsive } from '../../utilities/custom-hooks/custom-responsive/useResponsive.hook';
+import { NavRow } from './Drawer.items';
 
-const { width, height } = Dimensions.get('window');
-const DRAWER_WIDTH = width * 0.82;
+const APP_VERSION = DeviceInfo.getVersion();
+const EDGE_GAP = 100;
+/** Lets the newly selected row light up before the drawer leaves. */
+const SELECT_HOLD = 260;
 
+const GRADIENT = [colors.drawerTop, colors.drawerMid, colors.drawerBottom];
+const GRADIENT_START = { x: 0, y: 0 };
+const GRADIENT_END = { x: 0.6, y: 1 };
+
+const NOTES = {
+  label: 'Notes',
+  icon: 'document-text-outline',
+  color: colors.primary,
+};
+
+/** Sections listed below the divider. */
+const SECONDARY = [
+  { label: 'Archived', icon: 'archive-outline', color: colors.navArchive },
+  { label: 'Deleted', icon: 'trash-outline', color: colors.navTrash },
+  { label: 'Backup & Restore', icon: 'cloud-upload-outline', color: colors.tertiary },
+];
+
+/**
+ * @param {object} props
+ * @param {React.ReactElement} props.children - Active screen; receives openDrawer.
+ * @param {string} props.activeScreen - Label of the selected section.
+ * @param {(label: string) => void} props.onNavigate
+ */
 const CustomDrawer = ({ children, activeScreen, onNavigate }) => {
+  const navigation = useNavigation();
+  const insets = useSafeAreaInsets();
+  const { width } = useResponsive();
+  const panelWidth = width - EDGE_GAP;
+
   const [isOpen, setIsOpen] = useState(false);
-  const [appVersion, setAppVersion] = useState('Loading...');
+  const slide = useRef(new Animated.Value(0)).current;
+  const reveal = useRef(new Animated.Value(0)).current;
+  const tilt = useRef(new Animated.Value(0)).current;
 
-  const animation = useRef(new Animated.Value(0)).current;
+  const toggleDrawer = useCallback(
+    (open, hold = 0) => {
+      const run = (value, delay, duration, easing) =>
+        Animated.timing(value, {
+          toValue: open ? 1 : 0,
+          delay,
+          duration,
+          easing,
+          useNativeDriver: true,
+        });
 
-  /**
-   * Handles the Android hardware back button to close drawer if open
-   */
-  useEffect(() => {
-    const backAction = () => {
-      if (isOpen) {
-        toggleDrawer(false);
-        return true;
+      setIsOpen(open);
+      Animated.parallel(
+        open
+          ? [
+              run(slide, 0, 340, Easing.out(Easing.cubic)),
+              run(reveal, 90, 480, Easing.linear),
+              run(tilt, 0, 200),
+            ]
+          : [
+              run(slide, hold, 280, Easing.in(Easing.quad)),
+              run(reveal, hold, 160),
+              // Lags so the menu button is still turning when uncovered
+              run(tilt, hold + 180, 260),
+            ],
+      ).start();
+    },
+    [slide, reveal, tilt],
+  );
+
+  const openDrawer = useCallback(() => {
+    // Blurs a focused input too, else it swallows the first tap in the drawer
+    Keyboard.dismiss();
+    toggleDrawer(true);
+  }, [toggleDrawer]);
+  const closeDrawer = useCallback(() => toggleDrawer(false), [toggleDrawer]);
+
+  const shownScreen = useRef(activeScreen);
+
+  const selectSection = useCallback(
+    label => {
+      if (label === shownScreen.current) {
+        closeDrawer();
+      } else {
+        onNavigate(label);
       }
-      return false;
-    };
+    },
+    [onNavigate, closeDrawer],
+  );
 
-    const backHandler = BackHandler.addEventListener(
+  // Close only once the new screen has rendered, so its cost does not eat the
+  // time the selected row needs to light up
+  useEffect(() => {
+    if (shownScreen.current !== activeScreen) {
+      shownScreen.current = activeScreen;
+      toggleDrawer(false, SELECT_HOLD);
+    }
+  }, [activeScreen, toggleDrawer]);
+
+  const createTextNote = useCallback(() => {
+    closeDrawer();
+    navigation.navigate('CreateNote', {
+      type: 'text',
+      fromScreen: 'NotesScreen',
+    });
+  }, [navigation, closeDrawer]);
+
+  useEffect(
+    () => () => {
+      slide.stopAnimation();
+      reveal.stopAnimation();
+      tilt.stopAnimation();
+    },
+    [slide, reveal, tilt],
+  );
+
+  // Listen for the Android back button only while the drawer is open.
+  useEffect(() => {
+    if (!isOpen) {
+      return undefined;
+    }
+    const subscription = BackHandler.addEventListener(
       'hardwareBackPress',
-      backAction,
+      () => {
+        closeDrawer();
+        return true;
+      },
     );
-    return () => backHandler.remove();
-  }, [isOpen]);
+    return () => subscription.remove();
+  }, [isOpen, closeDrawer]);
 
-  useEffect(() => {
-    const fetchAppVersion = () => {
-      try {
-        const DeviceInfo = require('react-native-device-info').default;
-        if (DeviceInfo && typeof DeviceInfo.getVersion === 'function') {
-          const versionName = DeviceInfo.getVersion();
-          setAppVersion(versionName);
-        } else {
-          throw new Error('DeviceInfo API not available');
-        }
-      } catch (error) {
-        console.warn('Failed to fetch version:', error);
-        setAppVersion('Version info unavailable');
-      }
-    };
-    fetchAppVersion();
-  }, []);
+  // Memoized so opening or closing the drawer does not re-render the screen.
+  const screen = useMemo(
+    () => cloneElement(children, { openDrawer }),
+    [children, openDrawer],
+  );
 
-  /**
-   * Toggles the drawer state with smooth timing animation
-   * @param {boolean} open - Target state
-   */
-  const toggleDrawer = open => {
-    setIsOpen(open);
-    Animated.timing(animation, {
-      toValue: open ? 1 : 0,
-      duration: 350,
-      useNativeDriver: true,
-    }).start();
-  };
-
-  // Interpolations for responsive transitions
-  const translateX = animation.interpolate({
-    inputRange: [0, 1],
-    outputRange: [-DRAWER_WIDTH, 0],
-  });
-
-  const backdropOpacity = animation.interpolate({
-    inputRange: [0, 1],
-    outputRange: [0, 0.7],
-  });
-
-  /**
-   * Reusable component for Drawer items with pill-shaped selection
-   */
-  const DrawerItem = ({ label, icon }) => {
-    const isActive = activeScreen === label;
-
-    return (
-      <TouchableOpacity
-        activeOpacity={0.7}
-        style={[
-          styles.drawerItem,
-          isActive && styles.activeItem,
-          { marginBottom: theme.gap(1) },
-        ]}
-        onPress={() => {
-          onNavigate(label); // ✅ switch screen
-          toggleDrawer(false); // ✅ close drawer
-        }}
-      >
-        <View style={styles.itemContent}>
-          <MaterialCommunityIcons
-            name={icon}
-            size={theme.spacing(3)}
-            color={isActive ? theme.colors.dark : theme.colors.gray}
-          />
-          <Text style={[styles.label, isActive && styles.activeLabel]}>
-            {label}
-          </Text>
-        </View>
-      </TouchableOpacity>
-    );
-  };
+  const translateX = useMemo(
+    () =>
+      slide.interpolate({
+        inputRange: [0, 1],
+        // The extra 16 keeps the shadow off screen too
+        outputRange: [-panelWidth - 16, 0],
+      }),
+    [slide, panelWidth],
+  );
 
   return (
     <View style={styles.container}>
-      {/* Main Screen Content Injection */}
-      <View style={styles.mainContent}>
-        {React.cloneElement(children, { openDrawer: () => toggleDrawer(true) })}
-      </View>
+      <MenuTiltContext.Provider value={tilt}>{screen}</MenuTiltContext.Provider>
 
-      {/* Backdrop / Overlay */}
-      {isOpen && (
-        <TouchableWithoutFeedback onPress={() => toggleDrawer(false)}>
-          <Animated.View
-            style={[styles.backdrop, { opacity: backdropOpacity }]}
-          />
-        </TouchableWithoutFeedback>
-      )}
-
-      {/* Animated Drawer Panel */}
       <Animated.View
-        style={[styles.drawerPanel, { transform: [{ translateX }] }]}
+        pointerEvents={isOpen ? 'auto' : 'none'}
+        style={[styles.backdrop, { opacity: slide }]}
       >
-        <View style={styles.safeArea}>
-          <View style={styles.headerContainer}>
-            <Image
-              source={require('../../assets/logo/logo.png')}
-              style={{
-                width: width * 0.1,
-                height: width * 0.1,
-                marginLeft: theme.spacing(2),
-              }}
-            />
-            <Text style={styles.headerTitle}>NovaNotes</Text>
-          </View>
-
-          <View style={styles.drawerContent}>
-            {/* Scrollable section */}
-            <ScrollView
-              showsVerticalScrollIndicator={false}
-              contentContainerStyle={styles.scrollContent}
-            >
-              <DrawerItem label="Notes" icon="lightbulb-outline" />
-              <DrawerItem label="Archived" icon="archive-outline" />
-              <DrawerItem label="Deleted" icon="trash-can-outline" />
-            </ScrollView>
-          </View>
-        </View>
-        <View style={styles.versionContainer}>
-        <Text style={styles.versionText}>App Version {appVersion}</Text>
-      </View>
+        <Pressable
+          style={styles.fill}
+          onPress={closeDrawer}
+          accessibilityLabel="Close menu"
+        />
       </Animated.View>
 
-      
+      <Animated.View
+        pointerEvents={isOpen ? 'auto' : 'none'}
+        accessibilityViewIsModal={isOpen}
+        accessibilityElementsHidden={!isOpen}
+        importantForAccessibility={isOpen ? 'yes' : 'no-hide-descendants'}
+        style={[
+          styles.panel,
+          { width: panelWidth, transform: [{ translateX }] },
+        ]}
+      >
+        <LinearGradient
+          colors={GRADIENT}
+          start={GRADIENT_START}
+          end={GRADIENT_END}
+          style={StyleSheet.absoluteFill}
+        />
+
+        <View style={{ paddingTop: insets.top }}>
+          <View style={styles.headerRow}>
+            <View style={styles.brand}>
+              <Image
+                source={require('../../assets/logo/logo-mark.png')}
+                style={styles.logo}
+              />
+              <Text style={styles.brandName}>Lumen Notes</Text>
+            </View>
+
+            <Pressable
+              onPress={closeDrawer}
+              hitSlop={6}
+              accessibilityRole="button"
+              accessibilityLabel="Close menu"
+              style={({ pressed }) => [
+                styles.closeButton,
+                pressed && styles.closePressed,
+              ]}
+            >
+              {({ pressed }) => (
+                <Ionicons
+                  name="close"
+                  size={20}
+                  color={pressed ? colors.ink : colors.white}
+                />
+              )}
+            </Pressable>
+          </View>
+        </View>
+
+        <ScrollView
+          showsVerticalScrollIndicator={false}
+          contentContainerStyle={styles.menu}
+        >
+          <NavRow
+            item={NOTES}
+            index={0}
+            reveal={reveal}
+            isActive={activeScreen === NOTES.label}
+            onPress={selectSection}
+          />
+
+          <View style={styles.divider} />
+
+          {SECONDARY.map((item, index) => (
+            <NavRow
+              key={item.label}
+              item={item}
+              index={index + 1}
+              reveal={reveal}
+              isActive={activeScreen === item.label}
+              onPress={selectSection}
+            />
+          ))}
+        </ScrollView>
+
+        <View
+          style={[styles.footer, { paddingBottom: insets.bottom + spacing(2) }]}
+        >
+          <Button
+            title="Create new note"
+            onPress={createTextNote}
+            iconName="arrow-forward"
+            iconPosition="right"
+            backgroundColor={colors.dark}
+            textColor={colors.white}
+            size="sm"
+            style={styles.action}
+          />
+          <Text style={styles.caption}>
+            Lumen Notes · Version {APP_VERSION}
+          </Text>
+        </View>
+      </Animated.View>
     </View>
   );
 };
@@ -185,101 +305,99 @@ export default CustomDrawer;
 const styles = StyleSheet.create({
   container: {
     flex: 1,
-    backgroundColor: theme.colors.dark,
+    backgroundColor: colors.dark,
   },
 
-  mainContent: {
+  fill: {
     flex: 1,
   },
 
   backdrop: {
-    ...StyleSheet.absoluteFillObject,
-    backgroundColor: theme.colors.dark,
+    ...StyleSheet.absoluteFill,
+    backgroundColor: colors.scrim,
     zIndex: 10,
   },
 
-  drawerPanel: {
+  panel: {
     position: 'absolute',
-    left: 0,
     top: 0,
+    left: 0,
     bottom: 0,
-    width: DRAWER_WIDTH,
-    backgroundColor: '#1C1C1E', // Elevated dark surface
     zIndex: 20,
-    borderTopRightRadius: theme.borderRadius.large,
-    borderBottomRightRadius: theme.borderRadius.large,
-    ...theme.elevation.depth3,
+    overflow: 'hidden',
+    backgroundColor: colors.drawerMid,
+    borderTopRightRadius: borderRadius.xlarge,
+    borderBottomRightRadius: borderRadius.xlarge,
+    ...elevation.depth3,
   },
 
-  safeArea: {
-    flex: 1,
-    paddingTop: Platform.OS === 'android' ? StatusBar.currentHeight + 10 : 20,
-  },
-
-  headerContainer: {
+  headerRow: {
+    height: 64,
     flexDirection: 'row',
     alignItems: 'center',
-    paddingVertical: height * 0.024,
-  },
-
-  headerTitle: {
-    fontSize: theme.typography.fontSize.lg,
-    color: theme.colors.primary,
-    fontFamily: theme.typography.black,
-    letterSpacing: 0.5,
-  },
-
-  scrollContent: {
-    paddingRight: theme.spacing(1.5),
-  },
-
-  drawerItem: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    paddingVertical: height * 0.016,
-    paddingHorizontal: theme.spacing(3),
-    borderTopRightRadius: theme.borderRadius.circle,
-    borderBottomRightRadius: theme.borderRadius.circle,
-  },
-
-  activeItem: {
-    backgroundColor: theme.colors.primary,
-  },
-
-  itemContent: {
-    flexDirection: 'row',
-    alignItems: 'center',
-  },
-
-  label: {
-    fontSize: theme.typography.fontSize.xs,
-    color: theme.colors.gray,
-    marginLeft: theme.spacing(3),
-    fontFamily: theme.typography.medium,
-  },
-
-  activeLabel: {
-    color: theme.colors.dark,
-    fontFamily: theme.typography.bold,
-  },
-
-  drawerContent: {
-    flex: 1,
     justifyContent: 'space-between',
+    paddingLeft: spacing(2.5),
+    paddingRight: spacing(2),
   },
 
-  versionContainer: {
-    position: 'absolute',
-    width: '100%',
-    bottom: height * 0.01
+  brand: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: spacing(1.25),
   },
 
-  versionText: {
-    fontSize: theme.typography.fontSize.xs,
-    fontFamily: theme.typography.semiBold,
-    color: '#888888',
-    textTransform: 'uppercase',
-    letterSpacing: 0.8,
-    marginLeft: width * 0.04
+  logo: {
+    width: 30,
+    height: 33,
+  },
+
+  brandName: {
+    fontFamily: typography.black,
+    fontSize: typography.fontSize.title,
+    color: colors.white,
+    letterSpacing: 0.3,
+  },
+
+  closeButton: {
+    width: 40,
+    height: 40,
+    borderRadius: borderRadius.circle,
+    alignItems: 'center',
+    justifyContent: 'center',
+    backgroundColor: colors.glassSheen,
+  },
+
+  closePressed: {
+    backgroundColor: colors.white,
+  },
+
+  menu: {
+    padding: spacing(1.2),
+  },
+
+  divider: {
+    height: 1,
+    marginTop: spacing(0.5),
+    marginBottom: spacing(1.25),
+    marginHorizontal: spacing(0.5),
+    backgroundColor: colors.glassBorder,
+  },
+
+  footer: {
+    paddingTop: spacing(1.5),
+    paddingHorizontal: spacing(1),
+  },
+
+  action: {
+    borderRadius: borderRadius.circle,
+  },
+
+  caption: {
+    marginTop: spacing(1.5),
+    textAlign: 'center',
+    fontFamily: typography.medium,
+    fontSize: typography.fontSize.caption,
+    color: colors.gray,
+    opacity: 0.7,
   },
 });

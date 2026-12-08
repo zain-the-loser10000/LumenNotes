@@ -1,299 +1,324 @@
 /**
  * @file Note.card.jsx
  * @module Components/Card/NoteCard
- * @description Responsive note card with selection state styling.
+ * @description Note card shaped like the logo's folded page: the corner is cut
+ * and folded over in the note's color, which also casts a beam across the card.
  */
 
-import React from 'react';
+import React, { memo, useEffect, useRef } from 'react';
+import { Animated, Pressable, StyleSheet, Text, View } from 'react-native';
+import Ionicons from 'react-native-vector-icons/Ionicons';
 import {
-  StyleSheet,
-  Text,
-  TouchableOpacity,
-  Dimensions,
-  View,
-} from 'react-native';
-import { theme } from '../../../../styles/Themes';
-import MaterialCommunityIcons from 'react-native-vector-icons/MaterialCommunityIcons';
+  colors,
+  typography,
+  spacing,
+  borderRadius,
+} from '../../../../styles/Themes';
+import { useResponsive } from '../../../custom-hooks/custom-responsive/useResponsive.hook';
 
-const { width, height } = Dimensions.get('window');
+/** Side of the folded corner. */
+const FOLD = 30;
+/** The same cut measured along the 225deg gradient line. */
+const CUT = FOLD / Math.SQRT2;
+const PREVIEW_ITEMS = 3;
+const MONTHS = 'Jan Feb Mar Apr May Jun Jul Aug Sep Oct Nov Dec'.split(' ');
 
-const CARD_WIDTH = (width - theme.spacing(6)) / 2;
+/** The picked note color, else one that stays the same for this note. */
+export const accentOf = ({ id, backgroundColor }) =>
+  backgroundColor ||
+  colors.noteAccents[id.charCodeAt(id.length - 1) % colors.noteAccents.length];
 
-const NoteCard = ({
-  title,
-  content,
-  onPress,
-  onLongPress,
-  isSelected,
-  isPinned,
-  backgroundColor,
-  tags = [],
-  type = 'text',
-  checklistItems = [],
-}) => {
-  const renderContent = () => {
-    if (type === 'checklist' && checklistItems?.length > 0) {
-      const normalized = checklistItems.map(item => ({
-        ...item,
-        isChecked: !!item.isChecked, // Ensure boolean
-      }));
+const shortDate = iso => {
+  if (!iso) {
+    return '';
+  }
+  const date = new Date(iso);
+  return `${MONTHS[date.getMonth()]} ${date.getDate()}`;
+};
 
-      const unchecked = normalized.filter(i => !i.isChecked);
-      const checked = normalized.filter(i => i.isChecked);
-      const sorted = [...unchecked, ...checked];
-      const itemsToShow = sorted.slice(0, 3);
-
-      const completed = checked.length;
-      const total = normalized.length;
-
-      return (
-        <View style={styles.checklistContainer}>
-          {itemsToShow.map((item, index) => (
-            <View key={`item-${index}`} style={styles.checklistItem}>
-              <MaterialCommunityIcons
-                name={
-                  item.isChecked ? 'checkbox-marked' : 'checkbox-blank-outline'
-                }
-                size={width * 0.045}
-                color={
-                  item.isChecked ? theme.colors.primary : theme.colors.gray
-                }
-              />
-              <Text
-                style={[
-                  styles.checklistText,
-                  item.isChecked && styles.checkedText,
-                ]}
-                numberOfLines={1}
-              >
-                {item.text}
-              </Text>
-            </View>
-          ))}
-
-          <View
-            style={{
-              flexDirection: 'row',
-              alignItems: 'center',
-              gap: theme.gap(1),
-              marginTop: height * 0.02,
-            }}
-          >
-            <View
-              style={{
-                width: width * 0.09,
-                height: width * 0.09,
-                borderRadius: theme.borderRadius.circle,
-                borderWidth: 2,
-                borderColor:
-                  completed === total ? '#4CAF50' : 'rgba(255,255,255,0.3)',
-                justifyContent: 'center',
-                alignItems: 'center',
-              }}
-            >
-              <Text
-                style={{
-                  color:
-                    completed === total
-                      ? theme.colors.success
-                      : theme.colors.primary,
-                  fontSize: width * 0.024,
-                  fontFamily: theme.typography.semiBold,
-                }}
-              >
-                {Math.round((completed / total) * 100)}%
-              </Text>
-            </View>
-            <Text
-              style={[
-                styles.completionText,
-                {
-                  fontSize: width * 0.034,
-                  fontFamily: theme.typography.semiBold,
-                  color: theme.colors.primary,
-                },
-              ]}
-            >
-              {completed}/{total} completed
-            </Text>
-          </View>
-        </View>
-      );
-    }
-
-    return (
-      <Text style={styles.content} numberOfLines={8}>
-        {content || ''}
-      </Text>
-    );
-  };
+const Checklist = ({ items, accent }) => {
+  const open = items.filter(item => !item.isChecked);
+  const done = items.length - open.length;
+  const preview = [...open, ...items.filter(item => item.isChecked)].slice(
+    0,
+    PREVIEW_ITEMS,
+  );
 
   return (
-    <TouchableOpacity
-      activeOpacity={0.7}
-      onPress={onPress}
-      onLongPress={onLongPress}
+    <>
+      {preview.map((item, index) => (
+        <View key={index} style={styles.checkRow}>
+          <Ionicons
+            name={item.isChecked ? 'checkmark-circle' : 'ellipse-outline'}
+            size={17}
+            color={item.isChecked ? accent : colors.textMuted}
+          />
+          <Text
+            numberOfLines={1}
+            style={[styles.checkText, item.isChecked && styles.checked]}
+          >
+            {item.text}
+          </Text>
+        </View>
+      ))}
+
+      <View style={styles.progressRow}>
+        <View style={styles.track}>
+          <View
+            style={[
+              styles.progress,
+              {
+                width: `${(done / items.length) * 100}%`,
+                backgroundColor: accent,
+              },
+            ]}
+          />
+        </View>
+        <Text style={styles.meta}>
+          {done}/{items.length}
+        </Text>
+      </View>
+    </>
+  );
+};
+
+/**
+ * Memoized: pass stable callbacks and only the cards that change re-render.
+ *
+ * @param {object} props
+ * @param {object} props.note
+ * @param {boolean} [props.isSelected=false]
+ * @param {(note: object) => void} [props.onPress]
+ * @param {(id: string) => void} [props.onLongPress]
+ */
+const NoteCard = ({ note, isSelected = false, onPress, onLongPress }) => {
+  const { width } = useResponsive();
+  const enter = useRef(new Animated.Value(0)).current;
+  const scale = useRef(new Animated.Value(1)).current;
+
+  useEffect(() => {
+    const animation = Animated.timing(enter, {
+      toValue: 1,
+      duration: 320,
+      useNativeDriver: true,
+    });
+    animation.start();
+    return () => {
+      animation.stop();
+      scale.stopAnimation();
+    };
+  }, [enter, scale]);
+
+  const springTo = toValue =>
+    Animated.spring(scale, {
+      toValue,
+      speed: 30,
+      bounciness: 9,
+      useNativeDriver: true,
+    }).start();
+
+  const { title, content, type, tags, checklistItems, isPinned } = note;
+  const accent = accentOf(note);
+  const isChecklist = type === 'checklist';
+
+  return (
+    <Animated.View
       style={[
-        styles.cardContainer,
-        isSelected && styles.selectedCard,
-        { backgroundColor: backgroundColor || '#1d1b1b' },
+        styles.wrapper,
+        {
+          width: (width - spacing(6)) / 2,
+          opacity: enter,
+          transform: [{ scale }],
+        },
       ]}
     >
-      {/* Header */}
-      <View style={styles.headerRow}>
+      <Pressable
+        accessibilityRole="button"
+        accessibilityState={{ selected: isSelected }}
+        onPress={() => onPress?.(note)}
+        onLongPress={() => onLongPress?.(note.id)}
+        onPressIn={() => springTo(0.95)}
+        onPressOut={() => springTo(1)}
+        style={[
+          styles.card,
+          {
+            experimental_backgroundImage: `linear-gradient(225deg, transparent 0px, transparent ${CUT}px, ${accent}66 ${CUT}px, ${colors.surface}F2 62%, ${colors.surface}F2 100%)`,
+          },
+        ]}
+      >
         <Text style={styles.title} numberOfLines={2}>
           {title || 'Untitled'}
         </Text>
 
-        {type === 'checklist' && (
-          <MaterialCommunityIcons
-            name="format-list-checkbox"
-            size={width * 0.05}
-            color={theme.colors.gray}
-          />
-        )}
+        {isChecklist && checklistItems?.length ? (
+          <Checklist items={checklistItems} accent={accent} />
+        ) : content ? (
+          <Text style={styles.content} numberOfLines={6}>
+            {content}
+          </Text>
+        ) : null}
 
-        {isPinned && (
-          <MaterialCommunityIcons
-            name="pin"
-            size={width * 0.06}
-            color={theme.colors.gray}
+        {tags?.length ? (
+          <View style={styles.tags}>
+            {tags.slice(0, 3).map((tag, index) => (
+              <Text
+                key={index}
+                numberOfLines={1}
+                style={[styles.tag, { color: accent }]}
+              >
+                #{tag}
+              </Text>
+            ))}
+          </View>
+        ) : null}
+
+        <View style={styles.footer}>
+          <Ionicons
+            name={isChecklist ? 'checkbox-outline' : 'document-text-outline'}
+            size={13}
+            color={colors.textMuted}
           />
-        )}
+          <Text style={styles.meta}>{shortDate(note.createdAt)}</Text>
+        </View>
+      </Pressable>
+
+      <View
+        pointerEvents="none"
+        style={[
+          styles.fold,
+          {
+            experimental_backgroundImage: `linear-gradient(225deg, transparent 0%, transparent 50%, ${accent} 50%, ${accent}8C 100%)`,
+          },
+        ]}
+      >
+        {isPinned ? (
+          <Ionicons name="pin" size={12} color={colors.dark} />
+        ) : null}
       </View>
 
-      {renderContent()}
-
-      {/* Tags */}
-      {tags.length > 0 && (
-        <View style={styles.tagWrapper}>
-          {tags.slice(0, 3).map((tag, i) => (
-            <View key={i} style={styles.tagChip}>
-              <Text style={styles.tagText}>{tag}</Text>
-            </View>
-          ))}
+      {isSelected ? (
+        <View pointerEvents="none" style={styles.selection}>
+          <Ionicons
+            name="checkmark-circle"
+            size={22}
+            color={colors.primaryLight}
+          />
         </View>
-      )}
-    </TouchableOpacity>
+      ) : null}
+    </Animated.View>
   );
 };
 
-export default NoteCard;
+export default memo(NoteCard);
 
 const styles = StyleSheet.create({
-  cardContainer: {
-    backgroundColor: '#1d1b1b',
-    width: CARD_WIDTH,
-    borderRadius: theme.borderRadius.large,
-    borderWidth: 2,
-    borderColor: '#3c4043',
-    padding: theme.spacing(2),
-    marginBottom: theme.spacing(2),
+  wrapper: {
+    marginBottom: spacing(2),
   },
 
-  selectedCard: {
-    borderColor: theme.colors.primary,
-    borderWidth: 2,
-    backgroundColor: 'rgba(168, 199, 250, 0.05)',
+  card: {
+    padding: spacing(1.75),
+    borderRadius: borderRadius.large,
+    borderTopRightRadius: 0,
   },
 
-  headerRow: {
-    flexDirection: 'row',
-    justifyContent: 'space-between',
-    alignItems: 'flex-start',
-    marginBottom: theme.spacing(1),
+  fold: {
+    position: 'absolute',
+    top: 0,
+    right: 0,
+    width: FOLD,
+    height: FOLD,
+    borderBottomLeftRadius: borderRadius.medium,
+    justifyContent: 'flex-end',
+    padding: spacing(0.5),
+  },
+
+  selection: {
+    ...StyleSheet.absoluteFill,
+    borderWidth: 2,
+    borderColor: colors.primaryLight,
+    borderRadius: borderRadius.large,
+    borderTopRightRadius: borderRadius.xlarge,
+    alignItems: 'flex-end',
+    justifyContent: 'flex-end',
+    padding: spacing(0.75),
   },
 
   title: {
-    color: theme.colors.white,
-    fontSize: theme.typography.fontSize.xs,
-    fontFamily: theme.typography.bold,
-    flex: 1,
-    marginRight: theme.spacing(1),
+    marginRight: FOLD - spacing(1),
+    marginBottom: spacing(0.75),
+    fontFamily: typography.bold,
+    fontSize: typography.fontSize.xs,
+    color: colors.white,
   },
 
   content: {
-    color: theme.colors.gray,
-    fontSize: theme.typography.fontSize.xs,
-    fontFamily: theme.typography.regular,
-    lineHeight: 18,
+    fontFamily: typography.regular,
+    fontSize: typography.fontSize.label,
+    lineHeight: typography.lineHeight.sm,
+    color: colors.gray,
   },
 
-  checklistContainer: {
-    marginTop: theme.spacing(0.5),
-  },
-
-  checklistItem: {
+  checkRow: {
     flexDirection: 'row',
     alignItems: 'center',
-    marginBottom: theme.spacing(1),
+    gap: spacing(0.75),
+    marginBottom: spacing(0.5),
   },
 
-  checkboxIcon: {
-    marginRight: theme.spacing(1),
-  },
-
-  checklistText: {
-    color: theme.colors.gray,
-    fontSize: theme.typography.fontSize.xs,
-    fontFamily: theme.typography.regular,
+  checkText: {
     flex: 1,
+    fontFamily: typography.medium,
+    fontSize: typography.fontSize.label,
+    color: colors.gray,
   },
 
-  checkedText: {
+  checked: {
     textDecorationLine: 'line-through',
-    color: 'rgba(255, 255, 255, 0.4)',
+    color: colors.textFaint,
   },
 
-  emptyChecklistText: {
-    color: theme.colors.gray,
-    fontSize: theme.typography.fontSize.xs,
-    fontFamily: theme.typography.regular,
-    opacity: 0.5,
-    fontStyle: 'italic',
+  progressRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: spacing(1),
+    marginTop: spacing(0.5),
+  },
+
+  track: {
+    flex: 1,
+    height: 4,
+    borderRadius: borderRadius.small,
+    overflow: 'hidden',
+    backgroundColor: colors.glassBorder,
+  },
+
+  progress: {
+    height: '100%',
   },
 
   tags: {
-    marginTop: height * 0.01,
-  },
-
-  tagWrapper: {
     flexDirection: 'row',
     flexWrap: 'wrap',
+    columnGap: spacing(1),
+    marginTop: spacing(1),
+  },
+
+  tag: {
+    fontFamily: typography.semiBold,
+    fontSize: typography.fontSize.caption,
+  },
+
+  footer: {
+    flexDirection: 'row',
     alignItems: 'center',
-    gap: theme.gap(1),
-    top: height * 0.02,
-    marginBottom: height * 0.01
+    gap: spacing(0.5),
+    marginTop: spacing(1.25),
   },
 
-  tagChip: {
-    backgroundColor: 'rgba(255, 255, 255, 0.1)',
-    paddingHorizontal: width * 0.02,
-    paddingVertical: height * 0.007,
-    borderRadius: theme.borderRadius.medium,
-    borderWidth: 2,
-    borderColor: 'rgba(255, 255, 255, 0.05)',
-  },
-
-  tagText: {
-    color: 'rgba(255, 255, 255, 0.9)',
-    fontSize: width * 0.026,
-    fontFamily: theme.typography.medium,
-    textTransform: 'lowercase',
-  },
-
-  moreTagsText: {
-    color: 'rgba(255, 255, 255, 0.4)',
-    fontSize: theme.typography.fontSize.xs,
-    marginLeft: width * 0.01,
-  },
-
-  typeIcon: {
-    marginRight: theme.spacing(1),
-  },
-
-  pinIcon: {
-    marginLeft: 'auto',
-    transform: [{ rotate: '45deg' }],
+  meta: {
+    fontFamily: typography.medium,
+    fontSize: typography.fontSize.caption,
+    color: colors.textMuted,
   },
 });

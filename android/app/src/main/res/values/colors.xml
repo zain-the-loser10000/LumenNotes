@@ -1,0 +1,5 @@
+<resources>
+    <!-- Keep in sync with the splash gradient in src/styles/Themes.jsx -->
+    <color name="splash_background">#1A2563</color>
+    <color name="ic_launcher_background">#02082B</color>
+</resources>

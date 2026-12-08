@@ -1,58 +1,34 @@
 /**
- * @fileOverview MainLayout.jsx
+ * @file Main.layout.jsx
  * @module Navigation/MainLayout
- * @description
- * Acts as the primary state controller for the application's authenticated view.
- * It manages the conditional rendering of screens within the CustomDrawer without
- * relying on external navigation libraries, ensuring a seamless transition between
- * features like Notes, Reminders, and Settings.
+ * @description Main view of the app: renders the screen selected in the
+ * drawer (Notes, Archived, Deleted or Backup).
  */
 
 import React, { useState } from 'react';
-import { Dimensions, StyleSheet, View } from 'react-native';
-import CustomDrawer from '../navigator/Drawer.navigator';
-import { theme } from '../../styles/Themes';
-
-// --- Screen Imports ---
-import NotesScreen from '../../screens/dashboard-screen/notes-screen/Notes';
+import { StyleSheet, View } from 'react-native';
 import ArchivedNotes from '../../screens/dashboard-screen/archived-screen/Archived';
 import DeletedNotes from '../../screens/dashboard-screen/deleted-screen/Deleted';
+import NotesScreen from '../../screens/dashboard-screen/notes-screen/Notes';
+import BackupScreen from '../../screens/dashboard-screen/backup-screen/Backup';
+import { theme } from '../../styles/Themes';
+import CustomDrawer from '../navigator/Drawer.navigator';
 
-const { width, height } = Dimensions.get('window');
+const SCREENS = {
+  Notes: NotesScreen,
+  Archived: ArchivedNotes,
+  Deleted: DeletedNotes,
+  'Backup & Restore': BackupScreen,
+};
 
 const MainLayout = () => {
-  /**
-   * activeScreen: Tracks the currently selected menu item
-   */
   const [activeScreen, setActiveScreen] = useState('Notes');
-
-  /**
-   * Logic to switch between components based on state.
-   * Each component is rendered inside the Drawer container.
-   */
-  const renderScreen = () => {
-    switch (activeScreen) {
-      case 'Notes':
-        return <NotesScreen />;
-
-      case 'Archived':
-        return <ArchivedNotes />;
-
-      case 'Deleted':
-        return <DeletedNotes />;
-
-      default:
-        return <NotesScreen />;
-    }
-  };
+  const ActiveScreen = SCREENS[activeScreen];
 
   return (
     <View style={styles.container}>
-      <CustomDrawer
-        activeScreen={activeScreen}
-        onNavigate={screenName => setActiveScreen(screenName)}
-      >
-        {renderScreen()}
+      <CustomDrawer activeScreen={activeScreen} onNavigate={setActiveScreen}>
+        <ActiveScreen />
       </CustomDrawer>
     </View>
   );
@@ -63,12 +39,6 @@ export default MainLayout;
 const styles = StyleSheet.create({
   container: {
     flex: 1,
-    width: width,
-    height: height,
     backgroundColor: theme.colors.dark,
-  },
-
-  contentWrapper: {
-    flex: 1,
   },
 });

@@ -3,6 +3,9 @@
     <!-- Base application theme. -->
     <style name="AppTheme" parent="Theme.AppCompat.DayNight.NoActionBar">
         <!-- Customize your theme here. -->
+        <!-- Matches the splash gradient so no white frame shows before JS loads -->
+        <item name="android:windowBackground">@color/splash_background</item>
+        <item name="android:statusBarColor">@android:color/transparent</item>
         <item name="android:editTextBackground">@drawable/rn_edit_text_material</item>
     </style>
 

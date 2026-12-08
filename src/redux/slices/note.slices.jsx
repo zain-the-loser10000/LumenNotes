@@ -1,135 +1,139 @@
 /**
- * @file notesSlice.js
+ * @file note.slices.jsx
  * @module Redux/Slices/Note
- * @description Redux slice for note state: create, fetch, update, delete, restore,
- * pin, archive, and background color updates.
+ * @description Note state: active, archived and trashed lists with their
+ * create, update, pin, archive, trash, restore and delete actions.
  */
 
 import { createSlice } from '@reduxjs/toolkit';
-
-const generateId = () =>
-  Date.now().toString() + Math.random().toString(36).substr(2, 9);
 
 const initialState = {
   notes: [],
   archivedNotes: [],
   trashedNotes: [],
   loading: false,
-  error: null,
-  message: null,
+};
+
+const LISTS = ['notes', 'archivedNotes', 'trashedNotes'];
+
+const generateId = () =>
+  Date.now().toString() + Math.random().toString(36).slice(2, 11);
+
+const findById = (list, id) => list.find(note => note.id === id);
+
+/**
+ * Removes a note from a list and returns it.
+ *
+ * @param {object[]} list - Draft list to remove from.
+ * @param {string} id
+ * @returns {object|undefined} The removed note, if it was in the list.
+ */
+const takeById = (list, id) => {
+  const index = list.findIndex(note => note.id === id);
+  return index === -1 ? undefined : list.splice(index, 1)[0];
 };
 
 const noteSlice = createSlice({
   name: 'note',
   initialState,
   reducers: {
-    clearNoteState: state => {
-      state.error = null;
-      state.message = null;
-    },
-
-    // CREATE
-    createNote: (state, action) => {
-      const newNote = {
-        id: generateId(),
-        ...action.payload, // title, content, color
-        isPinned: false,
-        isArchived: false,
-        isDeleted: false,
-        createdAt: new Date().toISOString(),
-      };
-      state.notes.unshift(newNote);
-      state.message = 'Note created successfully';
-    },
-
-    // UPDATE
-    updateNote: (state, action) => {
-      const { noteId, data } = action.payload;
-      const lists = ['notes', 'archivedNotes', 'trashedNotes'];
-
-      lists.forEach(listName => {
-        const index = state[listName].findIndex(n => n.id === noteId);
-        if (index !== -1) {
-          state[listName][index] = { ...state[listName][index], ...data };
-        }
-      });
-    },
-
-    // TOGGLE PIN
-    togglePinNote: (state, action) => {
-      const noteId = action.payload;
-      const note =
-        state.notes.find(n => n.id === noteId) ||
-        state.archivedNotes.find(n => n.id === noteId);
-      if (note) note.isPinned = !note.isPinned;
-    },
-
-    // TOGGLE ARCHIVE
-    toggleArchiveNote: (state, action) => {
-      const noteId = action.payload;
-      const activeIndex = state.notes.findIndex(n => n.id === noteId);
-
-      if (activeIndex !== -1) {
-        // Move from Notes to Archive
-        const [note] = state.notes.splice(activeIndex, 1);
-        state.archivedNotes.unshift({
-          ...note,
-          isArchived: true,
+    // ID and timestamp are created here to keep the reducer pure.
+    createNote: {
+      reducer: (state, { payload }) => {
+        state.notes.unshift(payload);
+      },
+      prepare: data => ({
+        payload: {
+          id: generateId(),
           isPinned: false,
-        });
-      } else {
-        // Move from Archive to Notes
-        const archIndex = state.archivedNotes.findIndex(n => n.id === noteId);
-        if (archIndex !== -1) {
-          const [note] = state.archivedNotes.splice(archIndex, 1);
-          state.notes.unshift({ ...note, isArchived: false });
+          ...data,
+          isArchived: false,
+          isDeleted: false,
+          createdAt: new Date().toISOString(),
+        },
+      }),
+    },
+
+    updateNote: (state, { payload: { noteId, data } }) => {
+      const note =
+        findById(state.notes, noteId) ||
+        findById(state.archivedNotes, noteId) ||
+        findById(state.trashedNotes, noteId);
+      if (note) {
+        // Mutating the draft keeps the same reference when nothing changed.
+        Object.assign(note, data);
+      }
+    },
+
+    togglePinNote: (state, { payload: id }) => {
+      const note =
+        findById(state.notes, id) || findById(state.archivedNotes, id);
+      if (note) {
+        note.isPinned = !note.isPinned;
+      }
+    },
+
+    toggleArchiveNote: (state, { payload: id }) => {
+      const active = takeById(state.notes, id);
+      if (active) {
+        active.isArchived = true;
+        active.isPinned = false;
+        state.archivedNotes.unshift(active);
+        return;
+      }
+      const archived = takeById(state.archivedNotes, id);
+      if (archived) {
+        archived.isArchived = false;
+        state.notes.unshift(archived);
+      }
+    },
+
+    trashNote: {
+      reducer: (state, { payload: { id, deletedAt } }) => {
+        const note =
+          takeById(state.notes, id) || takeById(state.archivedNotes, id);
+        if (note) {
+          note.isDeleted = true;
+          note.deletedAt = deletedAt;
+          state.trashedNotes.unshift(note);
         }
+      },
+      prepare: id => ({
+        payload: { id, deletedAt: new Date().toISOString() },
+      }),
+    },
+
+    restoreNote: (state, { payload: id }) => {
+      const note = takeById(state.trashedNotes, id);
+      if (note) {
+        note.isDeleted = false;
+        note.isArchived = false;
+        note.deletedAt = null;
+        state.notes.unshift(note);
       }
     },
 
-    // MOVE TO TRASH (Soft Delete)
-    trashNote: (state, action) => {
-      const noteId = action.payload;
-      let noteToTrash = null;
-
-      // Check both lists
-      const activeIdx = state.notes.findIndex(n => n.id === noteId);
-      if (activeIdx !== -1) [noteToTrash] = state.notes.splice(activeIdx, 1);
-
-      const archIdx = state.archivedNotes.findIndex(n => n.id === noteId);
-      if (archIdx !== -1)
-        [noteToTrash] = state.archivedNotes.splice(archIdx, 1);
-
-      if (noteToTrash) {
-        state.trashedNotes.unshift({
-          ...noteToTrash,
-          isDeleted: true,
-          deletedAt: new Date().toISOString(),
-        });
-      }
+    deletePermanently: (state, { payload: id }) => {
+      takeById(state.trashedNotes, id);
     },
 
-    // RESTORE
-    restoreNote: (state, action) => {
-      const noteId = action.payload;
-      const index = state.trashedNotes.findIndex(n => n.id === noteId);
-      if (index !== -1) {
-        const [note] = state.trashedNotes.splice(index, 1);
-        state.notes.unshift({ ...note, isDeleted: false, deletedAt: null });
-      }
-    },
-
-    // PERMANENT DELETE
-    deletePermanently: (state, action) => {
-      state.trashedNotes = state.trashedNotes.filter(
-        n => n.id !== action.payload,
-      );
-    },
-
-    // EMPTY TRASH
     emptyTrash: state => {
       state.trashedNotes = [];
-      state.message = 'Trash cleared';
+    },
+
+    // Never loses a note. With `keepLocal` only notes this device does not have
+    // are added; otherwise the backup's version of a note replaces the local one.
+    restoreSnapshot: (state, { payload: { snapshot, keepLocal } }) => {
+      const winners = keepLocal ? state : snapshot;
+      const taken = new Set(
+        LISTS.flatMap(list => (winners[list] ?? []).map(note => note.id)),
+      );
+      LISTS.forEach(list => {
+        const incoming = snapshot[list] ?? [];
+        state[list] = keepLocal
+          ? [...state[list], ...incoming.filter(note => !taken.has(note.id))]
+          : [...incoming, ...state[list].filter(note => !taken.has(note.id))];
+      });
     },
   },
 });
@@ -143,7 +147,7 @@ export const {
   restoreNote,
   deletePermanently,
   emptyTrash,
-  clearNoteState,
+  restoreSnapshot,
 } = noteSlice.actions;
 
 export default noteSlice.reducer;

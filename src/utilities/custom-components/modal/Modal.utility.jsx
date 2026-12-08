@@ -1,193 +1,202 @@
 /**
- * @file Modal.jsx
+ * @file Modal.utility.jsx
  * @module Components/Modal
- * @description This file defines a customizable Modal component for React Native applications. The Modal supports various features such as animated transitions, customizable content, and flexible button configurations. It is designed to be reusable across different parts of the application, allowing developers to easily create modals with different styles and functionalities as needed.
+ * @description Confirmation dialog: a card that springs up with an icon badge
+ * on its top edge. A `danger` button turns the whole accent red and shows the
+ * loader before it runs.
  */
 
-import React, { useEffect, useRef } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import {
-  Modal as RNModal,
-  View,
-  Text,
-  TouchableOpacity,
-  TouchableWithoutFeedback,
-  StyleSheet,
   Animated,
-  Dimensions,
+  Modal as RNModal,
+  Pressable,
+  StyleSheet,
+  Text,
+  View,
 } from 'react-native';
-import { theme } from '../../../styles/Themes';
-import Loader from '../loader/Loader.utility';
+import LinearGradient from 'react-native-linear-gradient';
+import Ionicons from 'react-native-vector-icons/Ionicons';
+import {
+  colors,
+  typography,
+  spacing,
+  gap,
+  borderRadius,
+  elevation,
+} from '../../../styles/Themes';
+import Button from '../button/Button.utility';
 
-const { width, height } = Dimensions.get('window');
+const BADGE = 76;
+/** Redux actions are instant; this is how long the loader stays up. */
+const BUSY_MS = 900;
+const CARD_GRADIENT = [colors.surfaceAlt, colors.surface];
+const ACCENTS = {
+  danger: [colors.error, colors.navTrash],
+  primary: [colors.primary, colors.violet],
+};
 
-const Modal = ({
-  isOpen,
-  onClose,
-  title = '',
-  subtitle = '',
-  children,
-  buttons = [],
-  icon,
-  contentStyle,
-  closeOnBackdrop = true,
-  showCloseButton = true,
-}) => {
-  const fadeAnim = useRef(new Animated.Value(0)).current;
-  const scaleAnim = useRef(new Animated.Value(0.9)).current;
-  const translateYAnim = useRef(new Animated.Value(20)).current;
+/**
+ * @param {object} props
+ * @param {boolean} props.isOpen
+ * @param {() => void} props.onClose
+ * @param {string} props.title
+ * @param {string} [props.subtitle]
+ * @param {string} [props.icon] - Ionicons name shown in the badge.
+ * @param {{label: string, icon?: string, onClick: () => void,
+ *   variant?: 'danger'|'secondary'}[]} props.buttons
+ */
+const Modal = ({ isOpen, ...props }) => {
+  const [isMounted, setIsMounted] = useState(false);
+  const [isBusy, setIsBusy] = useState(false);
+  const progress = useRef(new Animated.Value(0)).current;
+  const timer = useRef(null);
+
+  useEffect(() => () => clearTimeout(timer.current), []);
+
+  // Callers reset their text while closing; the exit keeps what was shown
+  const shown = useRef(props);
+  if (isOpen) {
+    shown.current = props;
+  }
 
   useEffect(() => {
     if (isOpen) {
-      Animated.parallel([
-        Animated.timing(fadeAnim, {
-          toValue: 1,
-          duration: 250,
-          useNativeDriver: true,
-        }),
-        Animated.spring(scaleAnim, {
-          toValue: 1,
-          friction: 8,
-          tension: 50,
-          useNativeDriver: true,
-        }),
-        Animated.spring(translateYAnim, {
-          toValue: 0,
-          friction: 8,
-          tension: 50,
-          useNativeDriver: true,
-        }),
-      ]).start();
-    } else {
-      Animated.parallel([
-        Animated.timing(fadeAnim, {
-          toValue: 0,
-          duration: 200,
-          useNativeDriver: true,
-        }),
-        Animated.timing(scaleAnim, {
-          toValue: 0.9,
-          duration: 200,
-          useNativeDriver: true,
-        }),
-        Animated.timing(translateYAnim, {
-          toValue: 20,
-          duration: 200,
-          useNativeDriver: true,
-        }),
-      ]).start();
+      setIsMounted(true);
     }
-  }, [isOpen]);
+    const animation = isOpen
+      ? Animated.spring(progress, {
+          toValue: 1,
+          speed: 12,
+          bounciness: 8,
+          useNativeDriver: true,
+        })
+      : Animated.timing(progress, {
+          toValue: 0,
+          duration: 180,
+          useNativeDriver: true,
+        });
+    animation.start(({ finished }) => {
+      if (finished && !isOpen) {
+        setIsMounted(false);
+        setIsBusy(false);
+      }
+    });
+    return () => animation.stop();
+  }, [isOpen, progress]);
 
-  if (!isOpen) return null;
+  if (!isOpen && !isMounted) {
+    return null;
+  }
+
+  const {
+    onClose,
+    title,
+    subtitle,
+    icon = 'trash-outline',
+    buttons,
+  } = shown.current;
+  const accent = buttons.some(button => button.variant === 'danger')
+    ? ACCENTS.danger
+    : ACCENTS.primary;
+  // A running action can't be dismissed
+  const dismiss = isBusy ? undefined : onClose;
+
+  const runBusy = action => {
+    setIsBusy(true);
+    timer.current = setTimeout(action, BUSY_MS);
+  };
 
   return (
     <RNModal
-      visible={isOpen}
+      visible
       transparent
       animationType="none"
       statusBarTranslucent
-      onRequestClose={onClose}
+      onRequestClose={() => dismiss?.()}
     >
-      <TouchableWithoutFeedback onPress={closeOnBackdrop ? onClose : undefined}>
-        <Animated.View style={[styles.backdrop, { opacity: fadeAnim }]}>
-          <TouchableWithoutFeedback>
-            <Animated.View
-              style={[
-                styles.modalContent,
-                {
-                  transform: [
-                    { scale: scaleAnim },
-                    { translateY: translateYAnim },
-                  ],
-                },
-                contentStyle,
-              ]}
-            >
-              <View style={styles.header}>
-                <View style={styles.headerContent}>
-                  {title ? <Text style={styles.title}>{title}</Text> : null}
-                  {subtitle ? (
-                    <Text
-                      style={[
-                        styles.subtitle,
-                        title ? styles.subtitleWithTitle : null,
-                      ]}
-                    >
-                      {subtitle}
-                    </Text>
-                  ) : null}
-                </View>
-
-                {showCloseButton && (
-                  <TouchableOpacity
-                    onPress={onClose}
-                    hitSlop={{ top: 15, bottom: 15, left: 15, right: 15 }}
-                    style={styles.closeButton}
-                  >
-                    <Text style={styles.closeIcon}>✕</Text>
-                  </TouchableOpacity>
-                )}
-              </View>
-
-              <View style={styles.body}>
-                {icon && <View style={styles.iconContainer}>{icon}</View>}
-
-                {typeof children === 'string' ? (
-                  <Text style={styles.bodyText}>{children}</Text>
-                ) : (
-                  children
-                )}
-              </View>
-
-              {buttons.length > 0 && (
-                <View style={styles.footer}>
-                  {buttons.map((btn, index) => {
-                    const variant = btn.variant || 'primary';
-                    const isDanger = variant === 'danger';
-                    const isSecondary =
-                      variant === 'secondary' || variant === 'cancel';
-
-                    return (
-                      <TouchableOpacity
-                        key={index}
-                        onPress={btn.onClick}
-                        disabled={btn.loading || btn.disabled}
-                        activeOpacity={0.7}
-                        style={[
-                          styles.button,
-                          isSecondary && styles.buttonSecondary,
-                          isDanger && styles.buttonDanger,
-                          btn.loading && styles.buttonLoading,
-                          btn.disabled && styles.buttonDisabled,
-                        ]}
-                      >
-                        {btn.loading ? (
-                          <Loader
-                            size="small"
-                            color={
-                              isDanger ? theme.colors.error : theme.colors.white
-                            }
-                          />
-                        ) : (
-                          <Text
-                            style={[
-                              styles.buttonText,
-                              isSecondary && styles.buttonTextSecondary,
-                              isDanger && styles.buttonTextDanger,
-                            ]}
-                          >
-                            {btn.label}
-                          </Text>
-                        )}
-                      </TouchableOpacity>
-                    );
-                  })}
-                </View>
-              )}
-            </Animated.View>
-          </TouchableWithoutFeedback>
+      <View style={styles.root} pointerEvents={isOpen ? 'auto' : 'none'}>
+        <Animated.View style={[styles.backdrop, { opacity: progress }]}>
+          <Pressable
+            accessibilityLabel="Close dialog"
+            onPress={dismiss}
+            style={styles.fill}
+          />
         </Animated.View>
-      </TouchableWithoutFeedback>
+
+        <Animated.View
+          style={[
+            styles.wrapper,
+            {
+              opacity: progress,
+              transform: [
+                {
+                  translateY: progress.interpolate({
+                    inputRange: [0, 1],
+                    outputRange: [40, 0],
+                  }),
+                },
+                {
+                  scale: progress.interpolate({
+                    inputRange: [0, 1],
+                    outputRange: [0.88, 1],
+                  }),
+                },
+              ],
+            },
+          ]}
+        >
+          <LinearGradient colors={CARD_GRADIENT} style={styles.card}>
+            <Text style={styles.title}>{title}</Text>
+            {subtitle ? <Text style={styles.subtitle}>{subtitle}</Text> : null}
+
+            <View style={styles.footer}>
+              {buttons.map(({ label, icon: iconName, onClick, variant }) => {
+                const isDanger = variant === 'danger';
+                const isSecondary = variant === 'secondary';
+                return (
+                  <Button
+                    key={label}
+                    title={label}
+                    iconName={iconName}
+                    size="sm"
+                    onPress={isDanger ? () => runBusy(onClick) : onClick}
+                    loading={isDanger && isBusy}
+                    disabled={!isDanger && isBusy}
+                    gradientColors={isSecondary ? undefined : accent}
+                    backgroundColor={isSecondary ? colors.glassFill : undefined}
+                    variant={isDanger ? 'danger' : 'primary'}
+                    textColor={colors.white}
+                    style={styles.button}
+                  />
+                );
+              })}
+            </View>
+          </LinearGradient>
+
+          {/* Wiggles as the card lands */}
+          <Animated.View
+            pointerEvents="none"
+            style={[
+              styles.badge,
+              {
+                transform: [
+                  {
+                    rotate: progress.interpolate({
+                      inputRange: [0, 0.6, 0.85, 1],
+                      outputRange: ['-35deg', '14deg', '-7deg', '0deg'],
+                    }),
+                  },
+                ],
+              },
+            ]}
+          >
+            <LinearGradient colors={accent} style={styles.badgeFill}>
+              <Ionicons name={icon} size={28} color={colors.white} />
+            </LinearGradient>
+          </Animated.View>
+        </Animated.View>
+      </View>
     </RNModal>
   );
 };
@@ -195,129 +204,81 @@ const Modal = ({
 export default Modal;
 
 const styles = StyleSheet.create({
-  backdrop: {
+  root: {
     flex: 1,
-    backgroundColor: 'rgba(0, 0, 0, 0.75)',
-    justifyContent: 'center',
     alignItems: 'center',
+    justifyContent: 'center',
   },
 
-  modalContent: {
-    width: width * 0.9,
-    maxWidth: width * 0.9,
-    borderRadius: theme.borderRadius.large,
-    padding: width * 0.05,
-    backgroundColor: '#000000',
-    borderWidth: 2,
-    borderColor: '#1E1E1E',
-    shadowColor: '#000',
-    shadowOffset: { width: 0, height: height * 0.04 },
-    shadowOpacity: 0.51,
-    shadowRadius: 13.16,
-    elevation: 20,
+  backdrop: {
+    ...StyleSheet.absoluteFill,
+    backgroundColor: colors.overlay,
   },
 
-  header: {
-    flexDirection: 'row',
-    alignItems: 'flex-start',
-    justifyContent: 'space-between',
-    marginBottom: width * 0.05,
-  },
-
-  headerContent: {
+  fill: {
     flex: 1,
+  },
+
+  wrapper: {
+    width: '100%',
+    maxWidth: 364,
+    paddingTop: BADGE / 2,
+  },
+
+  card: {
+    paddingTop: BADGE / 2 + spacing(2),
+    paddingHorizontal: spacing(2.5),
+    paddingBottom: spacing(2.5),
+    borderRadius: borderRadius.xlarge,
+    borderWidth: 1,
+    borderColor: colors.glassBorder,
+    ...elevation.glass,
   },
 
   title: {
-    fontFamily: theme.typography.bold,
-    fontSize: theme.typography.fontSize.lg,
-    color: theme.colors.white,
+    fontFamily: typography.bold,
+    fontSize: typography.fontSize.title,
+    color: colors.white,
+    textAlign: 'center',
   },
 
   subtitle: {
-    fontFamily: theme.typography.semiBold,
-    fontSize: theme.typography.fontSize.sm,
-    color: theme.colors.gray,
-    marginTop: height * 0.02,
-  },
-
-  subtitleWithTitle: {
-    marginTop: height * 0.01,
-  },
-
-  closeButton: {
-    padding: width * 0.03,
-    marginLeft: width * 0.02,
-  },
-
-  closeIcon: {
-    fontSize: theme.typography.fontSize.sm,
-    fontWeight: '800',
-    color: theme.colors.error,
-    opacity: 0.8,
-  },
-
-  body: {
-    marginTop: width * 0.01,
-    marginBottom: width * 0.09,
-  },
-
-  bodyText: {
-    fontFamily: theme.typography.medium,
-    fontSize: theme.typography.fontSize.md,
-    color: theme.colors.gray,
-    lineHeight: width * 0.08,
-  },
-
-  iconContainer: {
-    alignItems: 'center',
-    marginBottom: width * 0.02,
+    marginTop: spacing(1),
+    fontFamily: typography.medium,
+    fontSize: typography.fontSize.label,
+    lineHeight: typography.lineHeight.sm,
+    color: colors.textMuted,
+    textAlign: 'center',
   },
 
   footer: {
     flexDirection: 'row',
-    justifyContent: 'flex-end',
-    gap: theme.gap(2),
+    gap: gap(1.5),
+    marginTop: spacing(3),
   },
 
   button: {
-    paddingVertical: width * 0.026,
-    paddingHorizontal: width * 0.056,
-    borderRadius: theme.borderRadius.medium,
-    minWidth: width * 0.09,
+    flex: 1,
+    width: 'auto',
+  },
+
+  badge: {
+    position: 'absolute',
+    top: 0,
+    alignSelf: 'center',
+    width: BADGE,
+    height: BADGE,
+    padding: spacing(0.75),
+    borderRadius: BADGE / 2,
+    borderWidth: 1,
+    borderColor: colors.glassBorder,
+    backgroundColor: colors.surfaceAlt,
+  },
+
+  badgeFill: {
+    flex: 1,
     alignItems: 'center',
     justifyContent: 'center',
-  },
-
-  buttonSecondary: {
-    backgroundColor: '#333333',
-  },
-
-  buttonDanger: {
-    backgroundColor: 'transparent',
-    borderWidth: 2,
-    borderColor: theme.colors.error,
-  },
-
-  buttonLoading: {
-    opacity: 0.7,
-  },
-
-  buttonDisabled: {
-    opacity: 0.5,
-  },
-
-  buttonText: {
-    fontFamily: theme.typography.semiBold,
-    fontSize: theme.typography.fontSize.xs,
-    color: theme.colors.white,
-  },
-
-  buttonTextSecondary: {
-    color: theme.colors.white,
-  },
-
-  buttonTextDanger: {
-    color: theme.colors.error,
+    borderRadius: BADGE / 2,
   },
 });

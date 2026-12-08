@@ -1,172 +1,318 @@
 /**
- * @file PopOver utility.jsx
- * @module Components/Modal/PopOver
- * @description PopOver for selecting list and text notes
+ * @file PopOver.utility.jsx
+ * @module Components/PopOver
+ * @description Floating add button with its "create new" menu. It owns the open
+ * state, so opening it never re-renders the screen behind.
  */
 
-import React, { useEffect, useRef, useState } from 'react';
+import React, {
+  memo,
+  useCallback,
+  useEffect,
+  useMemo,
+  useRef,
+  useState,
+} from 'react';
 import {
-  View,
-  Text,
-  StyleSheet,
-  TouchableOpacity,
-  TouchableWithoutFeedback,
   Animated,
-  Easing,
-  Dimensions,
+  BackHandler,
+  Keyboard,
+  Pressable,
+  StyleSheet,
+  Text,
+  View,
 } from 'react-native';
-import MaterialCommunityIcons from 'react-native-vector-icons/MaterialCommunityIcons';
-import { theme } from '../../../styles/Themes';
+import LinearGradient from 'react-native-linear-gradient';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import Ionicons from 'react-native-vector-icons/Ionicons';
+import {
+  colors,
+  typography,
+  spacing,
+  borderRadius,
+  elevation,
+} from '../../../styles/Themes';
+
+const GRADIENT = [colors.primary, colors.violet];
+const GRADIENT_START = { x: 0, y: 0 };
+const GRADIENT_END = { x: 1, y: 1 };
 
 const NOTE_TYPES = [
-  { type: 'checklist', icon: 'checkbox-marked-outline', label: 'List' },
-  { type: 'text', icon: 'format-text', label: 'Text' },
+  {
+    type: 'text',
+    icon: 'document-text-outline',
+    color: colors.primary,
+    label: 'Text note',
+    hint: 'Ideas, journal, anything',
+  },
+  {
+    type: 'checklist',
+    icon: 'checkbox-outline',
+    color: colors.violet,
+    label: 'Checklist',
+    hint: 'To-dos you can tick off',
+  },
 ];
 
-const { width, height } = Dimensions.get('window');
+const range = (value, from, to) =>
+  value.interpolate({ inputRange: [0, 1], outputRange: [from, to] });
 
-const PopOver = ({ isVisible, onClose, onSelect }) => {
-  const [shouldRender, setShouldRender] = useState(isVisible);
-  const animation = useRef(new Animated.Value(0)).current;
+/**
+ * Memoized: pass a stable `onSelect`.
+ *
+ * @param {object} props
+ * @param {(type: 'text'|'checklist') => void} props.onSelect
+ */
+const PopOver = ({ onSelect }) => {
+  const insets = useSafeAreaInsets();
+  const [isOpen, setIsOpen] = useState(false);
+  const [isMounted, setIsMounted] = useState(false);
+  const progress = useRef(new Animated.Value(0)).current;
+  const press = useRef(new Animated.Value(1)).current;
+
+  const open = useCallback(() => {
+    Keyboard.dismiss();
+    setIsMounted(true);
+    setIsOpen(true);
+  }, []);
+  const close = useCallback(() => setIsOpen(false), []);
 
   useEffect(() => {
-    if (isVisible) {
-      setShouldRender(true);
-      Animated.timing(animation, {
-        toValue: 1,
-        duration: 300,
-        easing: Easing.out(Easing.back(1)),
-        useNativeDriver: true,
-      }).start();
-    } else {
-      Animated.timing(animation, {
-        toValue: 0,
-        duration: 250,
-        easing: Easing.in(Easing.ease),
-        useNativeDriver: true,
-      }).start(({ finished }) => {
-        if (finished) setShouldRender(false);
-      });
+    const animation = isOpen
+      ? Animated.spring(progress, {
+          toValue: 1,
+          speed: 16,
+          bounciness: 7,
+          useNativeDriver: true,
+        })
+      : Animated.timing(progress, {
+          toValue: 0,
+          duration: 180,
+          useNativeDriver: true,
+        });
+    animation.start(({ finished }) => {
+      if (finished && !isOpen) {
+        setIsMounted(false);
+      }
+    });
+    return () => animation.stop();
+  }, [isOpen, progress]);
+
+  useEffect(() => () => press.stopAnimation(), [press]);
+
+  useEffect(() => {
+    if (!isOpen) {
+      return undefined;
     }
-  }, [isVisible, animation]);
+    const subscription = BackHandler.addEventListener(
+      'hardwareBackPress',
+      () => {
+        close();
+        return true;
+      },
+    );
+    return () => subscription.remove();
+  }, [isOpen, close]);
 
-  if (!shouldRender) return null;
+  const motion = useMemo(
+    () => ({
+      menu: {
+        opacity: progress,
+        transform: [
+          { translateY: range(progress, 24, 0) },
+          { scale: range(progress, 0.6, 1) },
+        ],
+      },
+      rows: NOTE_TYPES.map((_, index) => ({
+        transform: [{ translateX: range(progress, 40 * (index + 1), 0) }],
+      })),
+      icon: { transform: [{ rotate: range(progress, '0deg', '135deg') }] },
+    }),
+    [progress],
+  );
 
-  const opacity = animation.interpolate({
-    inputRange: [0, 1],
-    outputRange: [0, 1],
-  });
+  const springTo = toValue =>
+    Animated.spring(press, {
+      toValue,
+      speed: 40,
+      bounciness: 10,
+      useNativeDriver: true,
+    }).start();
 
-  const overlayOpacity = animation.interpolate({
-    inputRange: [0, 1],
-    outputRange: [0, 0.4],
-  });
+  const select = type => {
+    close();
+    onSelect(type);
+  };
 
   return (
-    <View
-      style={StyleSheet.absoluteFill}
-      pointerEvents={isVisible ? 'auto' : 'none'}
-    >
-      <TouchableWithoutFeedback onPress={onClose}>
-        <Animated.View style={[styles.overlay, { opacity: overlayOpacity }]} />
-      </TouchableWithoutFeedback>
+    <View style={styles.root} pointerEvents="box-none">
+      {isMounted && (
+        <Animated.View
+          style={[styles.scrim, { opacity: progress }]}
+          pointerEvents={isOpen ? 'auto' : 'none'}
+        >
+          <Pressable
+            style={styles.fill}
+            onPress={close}
+            accessibilityLabel="Close menu"
+          />
+        </Animated.View>
+      )}
 
-      <View style={styles.container}>
-        {NOTE_TYPES.map((item, index) => {
-          const translateY = animation.interpolate({
-            inputRange: [0, 1],
-            outputRange: [50 * (index + 1), 0],
-          });
-
-          return (
-            <Animated.View
-              key={item.type}
-              style={{
-                opacity: opacity,
-                transform: [{ translateY }],
-                marginBottom: height * 0.02,
-              }}
-            >
-              <TouchableOpacity
-                style={styles.pillButton}
-                onPress={() => onSelect(item.type)}
-                activeOpacity={0.8}
-              >
-                <MaterialCommunityIcons
-                  name={item.icon}
-                  size={width * 0.06}
-                  color={theme.colors.white}
-                />
-                <Text style={styles.label}>{item.label}</Text>
-              </TouchableOpacity>
-            </Animated.View>
-          );
-        })}
-
-        <Animated.View style={{ opacity: opacity }}>
-          <TouchableOpacity
-            style={styles.closeButton}
-            onPress={onClose}
-            activeOpacity={0.9}
+      <View
+        style={[styles.dock, { bottom: insets.bottom + spacing(2.5) }]}
+        pointerEvents="box-none"
+      >
+        {isMounted && (
+          <Animated.View
+            style={[styles.menu, motion.menu]}
+            pointerEvents={isOpen ? 'auto' : 'none'}
           >
-            <MaterialCommunityIcons
-              name="close"
-              size={width * 0.06}
-              color={theme.colors.dark}
-            />
-          </TouchableOpacity>
+            <Text style={styles.heading}>CREATE NEW</Text>
+            {NOTE_TYPES.map((item, index) => (
+              <Animated.View key={item.type} style={motion.rows[index]}>
+                <Pressable
+                  accessibilityRole="menuitem"
+                  accessibilityLabel={item.label}
+                  onPress={() => select(item.type)}
+                  style={({ pressed }) => [
+                    styles.row,
+                    pressed && styles.rowPressed,
+                  ]}
+                >
+                  <View style={[styles.tile, { backgroundColor: item.color }]}>
+                    <Ionicons name={item.icon} size={22} color={colors.white} />
+                  </View>
+                  <View style={styles.fill}>
+                    <Text style={styles.label}>{item.label}</Text>
+                    <Text style={styles.hint}>{item.hint}</Text>
+                  </View>
+                  <Ionicons
+                    name="chevron-forward"
+                    size={16}
+                    color={colors.textMuted}
+                  />
+                </Pressable>
+              </Animated.View>
+            ))}
+          </Animated.View>
+        )}
+
+        <Animated.View style={[styles.glow, { transform: [{ scale: press }] }]}>
+          <Pressable
+            accessibilityRole="button"
+            accessibilityLabel={isOpen ? 'Close menu' : 'Create new note'}
+            accessibilityState={{ expanded: isOpen }}
+            onPress={isOpen ? close : open}
+            onPressIn={() => springTo(0.9)}
+            onPressOut={() => springTo(1)}
+          >
+            <LinearGradient
+              colors={GRADIENT}
+              start={GRADIENT_START}
+              end={GRADIENT_END}
+              style={styles.button}
+            >
+              <Animated.View style={motion.icon}>
+                <Ionicons name="add" size={32} color={colors.white} />
+              </Animated.View>
+            </LinearGradient>
+          </Pressable>
         </Animated.View>
       </View>
     </View>
   );
 };
 
-export default PopOver;
+export default memo(PopOver);
 
 const styles = StyleSheet.create({
-  overlay: {
-    ...StyleSheet.absoluteFillObject,
-    backgroundColor: '#000',
+  root: {
+    ...StyleSheet.absoluteFill,
+    zIndex: 10,
   },
 
-  container: {
+  scrim: {
+    ...StyleSheet.absoluteFill,
+    backgroundColor: colors.overlay,
+  },
+
+  fill: {
+    flex: 1,
+  },
+
+  dock: {
     position: 'absolute',
-    bottom: height * 0.03,
-    right: width * 0.05,
+    right: spacing(2.5),
     alignItems: 'flex-end',
-    zIndex: 1001,
   },
 
-  pillButton: {
-    flexDirection: 'row-reverse',
+  menu: {
+    width: 250,
+    padding: spacing(1),
+    marginBottom: spacing(2),
+    right: spacing(2.8),
+    borderRadius: borderRadius.xlarge,
+    borderWidth: 1,
+    borderColor: colors.glassBorder,
+    backgroundColor: colors.surface,
+    transformOrigin: 'bottom right',
+    ...elevation.glass,
+  },
+
+  heading: {
+    paddingHorizontal: spacing(1),
+    paddingVertical: spacing(0.5),
+    fontFamily: typography.bold,
+    fontSize: typography.fontSize.caption,
+    letterSpacing: 1.2,
+    color: colors.textMuted,
+  },
+
+  row: {
+    flexDirection: 'row',
     alignItems: 'center',
-    backgroundColor: theme.colors.secondary,
-    paddingVertical: height * 0.016,
-    paddingHorizontal: width * 0.02,
-    borderRadius: theme.borderRadius.circle,
-    minWidth: width * 0.3,
+    gap: spacing(1.5),
+    padding: spacing(1),
+    borderRadius: borderRadius.circle,
+  },
+
+  rowPressed: {
+    backgroundColor: colors.glassSheen,
+  },
+
+  tile: {
+    width: 42,
+    height: 42,
+    borderRadius: borderRadius.regular,
+    alignItems: 'center',
     justifyContent: 'center',
-    elevation: 4,
-    shadowColor: '#000',
-    shadowOffset: { width: 0, height: 2 },
-    shadowOpacity: 0.2,
-    shadowRadius: 3,
   },
 
   label: {
-    color: theme.colors.white,
-    fontSize: theme.typography.fontSize.xs,
-    fontFamily: theme.typography.medium,
-    marginRight: width * 0.034,
+    fontFamily: typography.semiBold,
+    fontSize: typography.fontSize.xs,
+    color: colors.white,
   },
 
-  closeButton: {
-    width: width * 0.15,
-    height: width * 0.15,
-    borderRadius: (width * 0.15) / 2,
-    backgroundColor: theme.colors.primary,
-    justifyContent: 'center',
+  hint: {
+    fontFamily: typography.medium,
+    fontSize: typography.fontSize.caption,
+    color: colors.textMuted,
+  },
+
+  glow: {
+    borderRadius: borderRadius.circle,
+    boxShadow: `0px 2px 18px ${colors.primary}8C`,
+  },
+
+  button: {
+    width: 60,
+    height: 60,
+    borderRadius: borderRadius.circle,
+    borderWidth: 1,
+    borderColor: colors.glassBorder,
     alignItems: 'center',
-    elevation: 8,
+    justifyContent: 'center',
   },
 });

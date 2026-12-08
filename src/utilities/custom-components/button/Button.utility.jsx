@@ -1,145 +1,166 @@
 /**
- * @file Button.jsx
+ * @file Button.utility.jsx
  * @module Components/Button
- * @description
- * Highly customizable, theme-consistent button component with support for:
- * - Solid color or linear gradient backgrounds
- * - Loading state with centered ActivityIndicator
- * - Disabled state with visual feedback
- * - Optional Feather icon (left or right position)
- * - Custom width, text/icon colors, elevation/shadows
- * - Gradient direction and advanced LinearGradient props
- *
- * Automatically falls back to solid background when:
- * - Button is disabled
- * - Explicit backgroundColor is provided
- * - No valid gradientColors array is given
- *
- * Uses app-wide theme for colors, spacing, typography, gaps and elevation levels
+ * @description Themed, responsive button with variants, sizes, optional
+ * gradient and Ionicons icon, plus loading and disabled states.
  */
 
-import React from 'react';
-import {
-  View,
-  TouchableOpacity,
-  Text,
-  ActivityIndicator,
-  StyleSheet,
-} from 'react-native';
-import Feather from 'react-native-vector-icons/Feather';
+import React, { memo } from 'react';
+import { StyleSheet, Text, TouchableOpacity } from 'react-native';
 import LinearGradient from 'react-native-linear-gradient';
-import { globalStyles } from '../../../styles/GlobalStyles';
-import { theme } from '../../../styles/Themes';
+import Ionicons from 'react-native-vector-icons/Ionicons';
+import {
+  colors,
+  typography,
+  spacing,
+  gap,
+  borderRadius,
+  elevation as shadows,
+} from '../../../styles/Themes';
+import { useResponsive } from '../../custom-hooks/custom-responsive/useResponsive.hook';
+import Loader from '../loader/Loader.utility';
 
+const VARIANTS = {
+  primary: { background: colors.primary, text: colors.white },
+  secondary: { background: colors.secondary, text: colors.dark },
+  tertiary: { background: colors.tertiary, text: colors.dark },
+  danger: { background: colors.error, text: colors.dark },
+  outline: {
+    background: 'transparent',
+    text: colors.primary,
+    border: colors.primary,
+  },
+  ghost: { background: 'transparent', text: colors.gray },
+};
+
+const SIZES = {
+  sm: { height: 40, padding: 2, fontSize: typography.fontSize.label, icon: 16 },
+  md: { height: 48, padding: 3, fontSize: typography.fontSize.xs, icon: 20 },
+  lg: { height: 56, padding: 4, fontSize: typography.fontSize.sm, icon: 22 },
+};
+
+const GRADIENT_START = { x: 0, y: 0 };
+const GRADIENT_END = { x: 1, y: 0 };
+
+/**
+ * Memoized: pass stable `onPress`, `style` and `gradientColors` references to
+ * skip re-renders.
+ */
 const Button = ({
-  onPress,
   title,
+  onPress,
+  variant = 'primary',
+  size = 'md',
   loading = false,
-  style,
-  textStyle,
-  width,
   disabled = false,
+  width = '100%',
   backgroundColor,
   gradientColors,
+  gradientProps,
   textColor,
   iconName,
-  iconSize = 20,
+  iconSize,
   iconColor,
-  iconStyle,
   iconPosition = 'left',
   elevation,
-  gradientProps = {},
+  style,
+  textStyle,
+  iconStyle,
 }) => {
+  const { moderateScale } = useResponsive();
+  const preset = SIZES[size];
+  const palette = VARIANTS[variant];
   const hasGradient =
-    !disabled &&
-    !backgroundColor &&
-    Array.isArray(gradientColors) &&
-    gradientColors.length >= 2;
+    !disabled && !backgroundColor && gradientColors?.length >= 2;
+  const color = disabled ? colors.textMuted : textColor || palette.text;
 
-  const finalBgColor = disabled
-    ? theme.colors.gray
-    : backgroundColor || theme.colors.primary;
-
-  const finalTextColor = disabled ? theme.colors.dark : textColor;
-  const finalIconColor = iconColor || finalTextColor;
-
-  const renderIcon = () =>
-    iconName ? (
-      <Feather
-        name={iconName}
-        size={iconSize}
-        color={finalIconColor}
-        style={[styles.iconBase, iconStyle]}
-      />
-    ) : null;
-
-  const content = loading ? (
-    <ActivityIndicator color={finalTextColor} size="small" />
-  ) : (
-    <>
-      {iconPosition === 'left' && renderIcon()}
-      <Text
-        style={[globalStyles.buttonText, { color: finalTextColor }, textStyle]}
-      >
-        {title}
-      </Text>
-      {iconPosition === 'right' && renderIcon()}
-    </>
-  );
-
-  const buttonStyle = [
-    globalStyles.buttonPrimary,
-    elevation ? theme.elevation[elevation] : null,
-    {
-      width: width || '100%',
-      gap: theme.gap(1),
-    },
-    style,
-  ];
-
-  if (disabled || !hasGradient) {
-    return (
-      <TouchableOpacity
-        onPress={onPress}
-        disabled={disabled || loading}
-        activeOpacity={disabled ? 1 : 0.8}
-        style={[...buttonStyle, { backgroundColor: finalBgColor }]}
-      >
-        {content}
-      </TouchableOpacity>
-    );
-  }
+  const icon = iconName ? (
+    <Ionicons
+      name={iconName}
+      size={moderateScale(iconSize || preset.icon)}
+      color={iconColor || color}
+      style={iconStyle}
+    />
+  ) : null;
 
   return (
-    <LinearGradient
-      colors={gradientColors}
-      style={buttonStyle}
-      start={{ x: 0, y: 0 }}
-      end={{ x: 1, y: 0 }}
-      {...gradientProps}
+    <TouchableOpacity
+      onPress={onPress}
+      disabled={disabled || loading}
+      activeOpacity={0.8}
+      accessibilityRole="button"
+      accessibilityLabel={title}
+      accessibilityState={{ disabled: disabled || loading, busy: loading }}
+      style={[
+        styles.button,
+        {
+          width,
+          minHeight: moderateScale(preset.height),
+          paddingHorizontal: moderateScale(spacing(preset.padding)),
+          backgroundColor: backgroundColor || palette.background,
+        },
+        palette.border && [styles.bordered, { borderColor: palette.border }],
+        elevation && shadows[elevation],
+        disabled && styles.disabled,
+        style,
+      ]}
     >
-      <TouchableOpacity
-        onPress={onPress}
-        disabled={loading}
-        activeOpacity={0.8}
-        style={StyleSheet.absoluteFillObject}
-      >
-        <View style={styles.centerContent}>{content}</View>
-      </TouchableOpacity>
-    </LinearGradient>
+      {hasGradient && (
+        <LinearGradient
+          colors={gradientColors}
+          start={GRADIENT_START}
+          end={GRADIENT_END}
+          style={[StyleSheet.absoluteFill, styles.gradient]}
+          {...gradientProps}
+        />
+      )}
+      {loading ? (
+        <Loader size="small" color={color} />
+      ) : (
+        <>
+          {iconPosition === 'left' && icon}
+          <Text
+            numberOfLines={1}
+            style={[
+              styles.title,
+              { color, fontSize: moderateScale(preset.fontSize) },
+              textStyle,
+            ]}
+          >
+            {title}
+          </Text>
+          {iconPosition === 'right' && icon}
+        </>
+      )}
+    </TouchableOpacity>
   );
 };
 
-export default Button;
+export default memo(Button);
 
 const styles = StyleSheet.create({
-  iconBase: {
-    marginHorizontal: theme.spacing(0.5),
+  button: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'center',
+    gap: gap(1),
+    borderRadius: borderRadius.large,
   },
 
-  centerContent: {
-    flex: 1,
-    justifyContent: 'center',
-    alignItems: 'center',
+  gradient: {
+    borderRadius: borderRadius.large,
+  },
+
+  bordered: {
+    borderWidth: 1.5,
+  },
+
+  disabled: {
+    backgroundColor: colors.surfaceAlt,
+    borderColor: colors.border,
+  },
+
+  title: {
+    fontFamily: typography.semiBold,
   },
 });

@@ -1,4 +1,4 @@
-package com.novanotes
+package com.lumennotes
 
 import android.app.Application
 import com.facebook.react.PackageList

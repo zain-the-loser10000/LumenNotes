@@ -1,73 +1,38 @@
 /**
  * @file AppNavigator.jsx
  * @module Navigation/AppNavigator
- * @descriptionc Defines the main navigation stack for the application, including the Splash and Onboarding screens. It also manages the status bar color based on the current screen.
+ * @description Native stack of the app (Splash, Main, CreateNote, NoteView)
+ * and the global status bar.
  */
 
-import React, { useState } from 'react';
+import React from 'react';
 import { StatusBar } from 'react-native';
 import { createNativeStackNavigator } from '@react-navigation/native-stack';
-import { theme } from '../styles/Themes';
-
-// --- Screen Imports ---
+import NoteEditor from '../screens/dashboard-screen/notes-screen/NoteEditor';
 import Splash from '../screens/splash-screen/Splash';
-
-// --- Main Imports ---
-import MainLayout from '../navigation/layout/Main.layout';
-
-// --- Notes Imports
-import CreateNote from '../screens/dashboard-screen/notes-screen/CreateNote'
-import NoteView from '../screens/dashboard-screen/notes-screen/NoteView'
+import MainLayout from './layout/Main.layout';
 
 const Stack = createNativeStackNavigator();
 
-const AppNavigator = () => {
-  const [statusBarColor, setStatusBarColor] = useState(theme.colors.primary);
-
-  return (
-    <>
-      <StatusBar
-        backgroundColor={statusBarColor}
-        barStyle="light-content"
-        translucent={false}
-      />
-
-      <Stack.Navigator
-        initialRouteName="Splash"
-        screenOptions={{
-          headerShown: false,
-          animation: 'fade_from_bottom',
-          gestureEnabled: true,
-        }}
-      >
-        {/* --- ENTRY POINT --- */}
-        <Stack.Screen name="Splash">
-          {props => <Splash {...props} setStatusBarColor={setStatusBarColor} />}
-        </Stack.Screen>       
-
-        {/* --- MAIN ROUTE --- */}
-        <Stack.Screen name="Main">
-          {props => (
-            <MainLayout {...props} setStatusBarColor={setStatusBarColor} />
-          )}
-        </Stack.Screen>     
-
-        {/* --- NOTES ROUTE --- */}
-        <Stack.Screen name="CreateNote">
-          {props => (
-            <CreateNote {...props} setStatusBarColor={setStatusBarColor} />
-          )}
-        </Stack.Screen>     
-
-         <Stack.Screen name="NoteView">
-          {props => (
-            <NoteView {...props} setStatusBarColor={setStatusBarColor} />
-          )}
-        </Stack.Screen>     
-
-      </Stack.Navigator>
-    </>
-  );
+const SCREEN_OPTIONS = {
+  headerShown: false,
+  animation: 'fade_from_bottom',
+  gestureEnabled: true,
 };
+
+// Crossfade from the splash, which stays on screen until Main is ready
+const MAIN_OPTIONS = { animation: 'fade' };
+
+const AppNavigator = () => (
+  <>
+    <StatusBar barStyle="light-content" />
+    <Stack.Navigator initialRouteName="Splash" screenOptions={SCREEN_OPTIONS}>
+      <Stack.Screen name="Splash" component={Splash} />
+      <Stack.Screen name="Main" component={MainLayout} options={MAIN_OPTIONS} />
+      <Stack.Screen name="CreateNote" component={NoteEditor} />
+      <Stack.Screen name="NoteView" component={NoteEditor} />
+    </Stack.Navigator>
+  </>
+);
 
 export default AppNavigator;
