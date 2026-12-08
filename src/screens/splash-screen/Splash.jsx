@@ -1,7 +1,7 @@
 /**
  * @file Splash.jsx
  * @module Components/Splash
- * @description A visually engaging splash screen for NovaNotes, featuring dynamic animations, a gradient background, and optimized session checking using TanStack Query and AsyncStorage.
+ * @description A visually engaging splash screen for Lumen, featuring dynamic animations, a gradient background, and optimized session checking using TanStack Query and AsyncStorage.
  */
 
 import React from 'react';
@@ -127,7 +127,7 @@ const Splash = () => {
           </Animatable.View>
 
           <Animatable.View animation="fadeInUp" duration={1000} delay={1400}>
-            <Text style={styles.taglineMain}>NOVA</Text>
+            <Text style={styles.taglineMain}>LUMEN</Text>
             <View style={styles.highlightContainer}>
               <View
                 style={[

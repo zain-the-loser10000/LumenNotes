@@ -1,7 +1,7 @@
 /**
  * @file Auth Header.jsx
  * @module AuthHeader
- * @description A sleek and modern authentication header component for NovaNotes, designed to enhance the user experience during sign-in and sign-up processes. This component features a stylish logo display and a bold, welcoming title, all crafted with a contemporary aesthetic that aligns with NovaNotes's brand identity. The AuthHeader is built to be responsive and visually appealing, making it an essential part of the onboarding journey for new users.
+ * @description A sleek and modern authentication header component for Lumen, designed to enhance the user experience during sign-in and sign-up processes. This component features a stylish logo display and a bold, welcoming title, all crafted with a contemporary aesthetic that aligns with Lumen's brand identity. The AuthHeader is built to be responsive and visually appealing, making it an essential part of the onboarding journey for new users.
  */
 
 import React from 'react';

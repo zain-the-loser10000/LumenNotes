@@ -1,7 +1,7 @@
 /**
  * @file RootNavigator.jsx
  * @module Navigation/RootNavigator
- * @description The RootNavigator component serves as the entry point for the NovaNotes application, integrating Redux for state management and React Navigation for seamless screen transitions. It wraps the entire app in a Provider to supply the Redux store and a PersistGate to manage persisted state, ensuring a smooth user experience from the moment the app is launched.
+ * @description The RootNavigator component serves as the entry point for the Lumen application, integrating Redux for state management and React Navigation for seamless screen transitions. It wraps the entire app in a Provider to supply the Redux store and a PersistGate to manage persisted state, ensuring a smooth user experience from the moment the app is launched.
  */
 
 import React from 'react';

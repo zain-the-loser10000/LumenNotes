@@ -155,7 +155,7 @@ const CustomDrawer = ({ children, activeScreen, onNavigate }) => {
                 marginLeft: theme.spacing(2),
               }}
             />
-            <Text style={styles.headerTitle}>NovaNotes</Text>
+            <Text style={styles.headerTitle}>Lumen</Text>
           </View>
 
           <View style={styles.drawerContent}>

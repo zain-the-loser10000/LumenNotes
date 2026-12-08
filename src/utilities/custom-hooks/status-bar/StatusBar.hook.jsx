@@ -1,7 +1,7 @@
 /**
  * @file StatusBar
  * @module Hooks/useStatusBarConfig
- * @description A custom React hook to configure the system StatusBar settings for NovaNotes, ensuring a consistent and immersive user experience across both Android and iOS platforms. This hook abstracts away platform-specific logic, allowing developers to easily set the status bar style, background color, and translucency with simple parameters.
+ * @description A custom React hook to configure the system StatusBar settings for Lumen, ensuring a consistent and immersive user experience across both Android and iOS platforms. This hook abstracts away platform-specific logic, allowing developers to easily set the status bar style, background color, and translucency with simple parameters.
  */
 
 import { useEffect } from 'react';
