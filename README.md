@@ -1,126 +1,134 @@
 # Lumen Notes
 
-> A professional note-taking platform designed for productivity, clarity, and seamless local-first knowledge management.
+> A fast, private note-taking app for Android with optional Google Drive backup and sync.
 
 ---
 
-✨ Overview
-Lumen Notes is a fully offline, high-performance note-taking application focused on delivering a refined experience for capturing ideas and organizing research. By keeping all your data locally on your device, it combines thoughtful design with powerful features to guarantee absolute data privacy, zero latency, and uninterrupted productivity—no internet connection required.
+## ✨ Overview
+
+Lumen Notes keeps your notes on your device first. Everything works offline: write, organize, search, archive and restore without a connection. If you want a safety net, connect your own Google account and the app backs up and syncs your notes to a private, hidden folder in **your** Google Drive. There is no Lumen server, no analytics and no third-party storage.
 
 ---
 
-🚀 Key Features
+## 🚀 Key Features
 
-- **100% Offline Capability:** Full access to all your notes, anytime, anywhere. No reliance on cloud availability or internet connection.
-- **Fast Note Creation:** Write instantly with a clean, intuitive, and distraction-free interface.
-- **Structured Organization:** Effortlessly organize your workflows using dedicated notebooks and tag management.
-- **Instant Local Search:** Deep-filtering and natural keyword searching that queries your local database at lightning speeds.
-- **Secure Local Storage:** Built with strict attention to data integrity, device-level encryption, and storage performance.
-- **Extensible & Local Sync Ready:** An architecture designed for future peer-to-peer syncing, local backups, and customized integrations.
-
----
-
-## 🧠 Why Lumen Notes
-
-Lumen Notes is built for users who expect total data ownership, reliability, and clarity. It prioritizes:
-
-- **Absolute Privacy:** Your thoughts belong to you. Your data never leaves your device unless you choose to export it.
-- **Zero Latency:** Local-first infrastructure means no loading spinners, no syncing delays, and instantaneous UI updates.
-- **Consistent, Maintainable Architecture:** Built on modern development practices for long-term scalability.
-- **Minimal Distraction:** Maximum focus on your writing, independent of network status.
+- **Offline first:** Notes, checklists, tags, search, archive and trash all work without internet.
+- **Text notes and checklists:** Pin, color, tag and archive notes. Checklists show their progress.
+- **Instant search:** Filter notes as you type on every screen.
+- **Google Drive backup and sync (optional):**
+  - Sign in with Google; notes are stored in the app's hidden Drive folder (`drive.appdata` scope), never mixed with your files.
+  - **Auto sync** uploads changes about every 10 seconds while the app is open and about every 5 minutes when it is closed.
+  - **Scheduled backups:** daily, weekly, monthly, yearly or every N days.
+  - **Restore** from Drive, and **local backup/restore** on the phone.
+  - Connecting merges the newest Drive copy with local notes instead of overwriting them.
+- **Your photo or initial** from the connected Google account appears in the header.
+- **Per-screen design:** each screen has its own color mix (see below), a petrol drawer, an animated splash and a folded-page note card inspired by the logo.
 
 ---
 
-🛠️ Tech Stack
+## 🎨 Design
 
-- **Framework:** React Native (CLI)
-- **State Management:** Redux Toolkit + Redux Persist
-- **Navigation:** React Navigation
-- **UI Components:** Custom reusable components with clean styling
-- **Icons:** React Native Vector Icons
-- **Language:** JavaScript / JSX
+The app uses the **Ember** palette: warm cream paper, coral accents and deep petrol, with sun, mint and rose as companions.
+
+| Screen           | Look                                                  |
+| ---------------- | ----------------------------------------------------- |
+| Notes            | Cream background, coral accent, petrol search bar     |
+| Archived         | Deep petrol background, mint accent, cream search bar |
+| Deleted          | Blush background, coral accent, white search bar      |
+| Backup & Restore | Mint background, petrol tabs and controls             |
+| Drawer, splash   | Deep petrol with coral, mint and rose glows           |
+
+Colors live in `src/styles/Themes.jsx`. Each screen's mix is a `tones` entry; `MainLayout` provides the active tone and components read it with the `useTone()` hook, so new screens only need a new tone.
 
 ---
 
-📁 Project Structure
+## 🔒 Privacy
+
+- Notes stay on the device unless you connect Google Drive.
+- When connected, data goes only to the hidden app folder in your own Drive, using the `drive.appdata` scope. The app cannot see your other Drive files.
+- Disconnecting stops all uploads; your local notes are untouched.
+- No analytics, ads or custom backend.
+
+---
+
+## 🛠️ Tech Stack
+
+- **Framework:** React Native 0.88 (CLI, new architecture), JavaScript / JSX
+- **State:** Redux Toolkit + Redux Persist (AsyncStorage)
+- **Navigation:** React Navigation (native stack) with a custom animated drawer
+- **Backup:** `@react-native-google-signin/google-signin`, Google Drive REST v3, `@react-native-community/netinfo`, `react-native-background-fetch` (sync while the app is closed)
+- **UI:** custom components, `react-native-linear-gradient`, Ionicons only (`react-native-vector-icons`)
+
+---
+
+## ▶️ Getting Started
+
+Requirements: Node 22.13+ or 24.3+, JDK 17+, Android Studio with an emulator or a device.
+
+```bash
+npm install
+npm start            # Metro
+npm run android      # build and install the debug app
+npm run lint
+```
+
+Release builds:
+
+```bash
+npm run build:apk    # arm64-v8a + armeabi-v7a
+npm run build:aab
+npm run clean        # removes build output (it regrows to ~1 GB after builds)
+```
+
+### Google Drive setup
+
+Backup uses a Google Cloud OAuth client (no `google-services.json` and no Firebase):
+
+1. In Google Cloud Console, enable the **Google Drive API**.
+2. Create an **Android OAuth client** with the app's package name and signing SHA-1.
+3. While the consent screen is in _Testing_, add your Google account under test users.
+
+---
+
+## 📁 Project Structure
 
 ```bash
 📦src
  ┣ 📂assets
- ┃ ┣ 📂logo
- ┃ ┃ ┗ 📜logo.png
- ┃ ┣ 📂onboarding
- ┃ ┃ ┗ 📜onboarding-1.json
- ┃ ┗ 📂placeHolder
- ┃ ┃ ┗ 📜placeholder.png
+ ┃ ┣ 📂logo                  logo.png, logo-mark.png
+ ┃ ┗ 📂placeHolder           placeholder.png
  ┣ 📂navigation
- ┃ ┣ 📂layout
- ┃ ┃ ┗ 📜Main.layout.jsx
- ┃ ┣ 📂navigator
- ┃ ┃ ┗ 📜Drawer.navigator.jsx
+ ┃ ┣ 📂layout                Main.layout.jsx (screen + tone provider)
+ ┃ ┣ 📂navigator             Drawer.navigator.jsx, Drawer.items.jsx
  ┃ ┣ 📜AppNavigator.jsx
  ┃ ┗ 📜RootNavigator.jsx
  ┣ 📂redux
- ┃ ┣ 📂slices
- ┃ ┃ ┗ 📜note.slices.jsx
- ┃ ┗ 📂store
- ┃ ┃ ┗ 📜store.store.jsx
+ ┃ ┣ 📂slices                note.slices.jsx, backup.slices.jsx
+ ┃ ┗ 📂store                 store.store.jsx
  ┣ 📂screens
  ┃ ┣ 📂dashboard-screen
- ┃ ┃ ┣ 📂archived-screen
- ┃ ┃ ┃ ┗ 📜Archived.jsx
- ┃ ┃ ┣ 📂deleted-screen
- ┃ ┃ ┃ ┗ 📜Deleted.jsx
- ┃ ┃ ┗ 📂notes-screen
- ┃ ┃ ┃ ┣ 📜CreateNote.jsx
- ┃ ┃ ┃ ┣ 📜Notes.jsx
- ┃ ┃ ┃ ┗ 📜NoteView.jsx
- ┃ ┗ 📂splash-screen
- ┃ ┃ ┗ 📜Splash.jsx
- ┣ 📂styles
- ┃ ┣ 📜GlobalStyles.jsx
- ┃ ┗ 📜Themes.jsx
+ ┃ ┃ ┣ 📂notes-screen        Notes.jsx, NoteEditor.jsx
+ ┃ ┃ ┣ 📂archived-screen     Archived.jsx
+ ┃ ┃ ┣ 📂deleted-screen      Deleted.jsx
+ ┃ ┃ ┗ 📂backup-screen       Backup.jsx (Online / Local tabs)
+ ┃ ┗ 📂splash-screen         Splash.jsx
+ ┣ 📂styles                  Themes.jsx (palette, tones, typography)
  ┗ 📂utilities
- ┃ ┣ 📂custom-components
- ┃ ┃ ┣ 📂button
- ┃ ┃ ┃ ┗ 📜Button.utility.jsx
- ┃ ┃ ┣ 📂card
- ┃ ┃ ┃ ┗ 📂note-card
- ┃ ┃ ┃ ┃ ┗ 📜Note.card.jsx
- ┃ ┃ ┣ 📂header
- ┃ ┃ ┃ ┣ 📂auth-header
- ┃ ┃ ┃ ┃ ┗ 📜Header.auth.jsx
- ┃ ┃ ┃ ┗ 📂header
- ┃ ┃ ┃ ┃ ┗ 📜Header.header.jsx
- ┃ ┃ ┣ 📂input-field
- ┃ ┃ ┃ ┗ 📜InputField.utility.jsx
- ┃ ┃ ┣ 📂loader
- ┃ ┃ ┃ ┗ 📜Loader.utility.jsx
- ┃ ┃ ┣ 📂modal
- ┃ ┃ ┃ ┣ 📜ColorSelection.modal.jsx
- ┃ ┃ ┃ ┣ 📜Modal.utility.jsx
- ┃ ┃ ┃ ┗ 📜Selection.modal.jsx
- ┃ ┃ ┣ 📂pop-over
- ┃ ┃ ┃ ┗ 📜PopOver.utility.jsx
- ┃ ┃ ┗ 📂validations
- ┃ ┃ ┃ ┗ 📜Validations.utility.jsx
- ┃ ┗ 📂custom-hooks
- ┃ ┃ ┣ 📂check-session
- ┃ ┃ ┃ ┗ 📜CheckSession.hook.jsx
- ┃ ┃ ┗ 📂status-bar
- ┃ ┃ ┃ ┗ 📜StatusBar.hook.jsx
-
----
-
-📬 Contact
-For any questions, suggestions, or contributions:
-
-Name: Muhammad Zain-Ul-Abideen
-Email: zabideen639@gmail.com
-GitHub: https://github.com/zain100000
-LinkedIn: https://www.linkedin.com/in/muhammad-zain-ul-abideen-270581272/
-
-
----
-
+   ┣ 📂backup                backup.service.js, googleDrive.service.js
+   ┣ 📂custom-components     button, card, empty-state, header, input-field,
+   ┃                         loader, menu-button, modal, note-editor,
+   ┃                         pop-over, screen-background, screen-heading,
+   ┃                         search-bar, tab-bar, toast
+   ┗ 📂custom-hooks          check-session, custom-responsive, note-list, tone
 ```
+
+---
+
+## 📬 Contact
+
+For questions, suggestions or contributions:
+
+- **Name:** Muhammad Zain-Ul-Abideen
+- **Email:** zabideen639@gmail.com
+- **GitHub:** https://github.com/zain-the-loser10000
+- **LinkedIn:** https://www.linkedin.com/in/muhammad-zain-ul-abideen-270581272/
