@@ -6,12 +6,13 @@
  * every 10 seconds; when it is not, Android wakes it about every 5 minutes.
  */
 
-import { AppState, ToastAndroid } from 'react-native';
+import { AppState } from 'react-native';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import NetInfo from '@react-native-community/netinfo';
 import BackgroundFetch from 'react-native-background-fetch';
 import { updateBackup } from '../../redux/slices/backup.slices';
 import { restoreSnapshot } from '../../redux/slices/note.slices';
+import { showToast } from '../custom-components/toast/toast.service';
 import {
   describeError,
   getProfile,
@@ -47,7 +48,7 @@ const set = changes => store.dispatch(updateBackup(changes));
 // Silent for background runs, where nobody is looking at the app
 const toast = message => {
   if (AppState.currentState === 'active') {
-    ToastAndroid.show(message, ToastAndroid.SHORT);
+    showToast(message);
   }
 };
 
@@ -112,7 +113,7 @@ const autoRun = async () => {
         lastSyncAt: Date.now(),
         pending: store.getState().note !== state.note,
       });
-      message = 'Notes synced to Google Drive';
+      // No toast: this runs after every edit and would repeat constantly
     }
     if (isDue(state.backup) && hasNotes(state.note)) {
       await writeFile(BACKUP_FILE, snapshot);

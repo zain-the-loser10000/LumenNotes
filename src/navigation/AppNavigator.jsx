@@ -11,6 +11,7 @@ import { createNativeStackNavigator } from '@react-navigation/native-stack';
 import NoteEditor from '../screens/dashboard-screen/notes-screen/NoteEditor';
 import Splash from '../screens/splash-screen/Splash';
 import MainLayout from './layout/Main.layout';
+import ToastHost from '../utilities/custom-components/toast/Toast.utility';
 
 const Stack = createNativeStackNavigator();
 
@@ -32,6 +33,7 @@ const AppNavigator = () => (
       <Stack.Screen name="CreateNote" component={NoteEditor} />
       <Stack.Screen name="NoteView" component={NoteEditor} />
     </Stack.Navigator>
+    <ToastHost />
   </>
 );
 

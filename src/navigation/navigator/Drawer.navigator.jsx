@@ -325,8 +325,7 @@ const styles = StyleSheet.create({
     zIndex: 20,
     overflow: 'hidden',
     backgroundColor: colors.drawerMid,
-    borderTopRightRadius: borderRadius.xlarge,
-    borderBottomRightRadius: borderRadius.xlarge,
+    borderTopRightRadius: borderRadius.circle,
     ...elevation.depth3,
   },
 

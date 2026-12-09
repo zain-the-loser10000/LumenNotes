@@ -13,6 +13,7 @@ import {
   typography,
   spacing,
   borderRadius,
+  elevation,
 } from '../../../../styles/Themes';
 import { useResponsive } from '../../../custom-hooks/custom-responsive/useResponsive.hook';
 
@@ -195,11 +196,13 @@ const NoteCard = ({ note, isSelected = false, onPress, onLongPress }) => {
             experimental_backgroundImage: `linear-gradient(225deg, transparent 0%, transparent 50%, ${accent} 50%, ${accent}8C 100%)`,
           },
         ]}
-      >
-        {isPinned ? (
-          <Ionicons name="pin" size={12} color={colors.white} />
-        ) : null}
-      </View>
+       />
+
+      {isPinned ? (
+        <View pointerEvents="none" style={styles.pin}>
+          <Ionicons name="pin" size={13} color={colors.white} />
+        </View>
+      ) : null}
 
       {isSelected ? (
         <View pointerEvents="none" style={styles.selection}>
@@ -247,6 +250,21 @@ const styles = StyleSheet.create({
     borderRadius: borderRadius.large + RING,
     borderTopRightRadius: 0,
     experimental_backgroundImage: `linear-gradient(225deg, transparent 0px, transparent ${RING_CUT}px, ${colors.primaryLight} ${RING_CUT}px, ${colors.primaryLight} 100%)`,
+  },
+
+  pin: {
+    position: 'absolute',
+    top: -7,
+    left: -7,
+    width: 26,
+    height: 26,
+    borderRadius: borderRadius.circle,
+    borderWidth: 2,
+    borderColor: colors.surface,
+    backgroundColor: colors.primary,
+    alignItems: 'center',
+    justifyContent: 'center',
+    ...elevation.depth2,
   },
 
   selection: {
