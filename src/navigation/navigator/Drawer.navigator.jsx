@@ -22,6 +22,7 @@ import {
   Keyboard,
   Pressable,
   ScrollView,
+  StatusBar,
   StyleSheet,
   Text,
   View,
@@ -60,9 +61,13 @@ const NOTES = {
 
 /** Sections listed below the divider. */
 const SECONDARY = [
-  { label: 'Archived', icon: 'archive-outline', color: colors.navArchive },
+  { label: 'Archived', icon: 'archive-outline', color: colors.mint },
   { label: 'Deleted', icon: 'trash-outline', color: colors.navTrash },
-  { label: 'Backup & Restore', icon: 'cloud-upload-outline', color: colors.tertiary },
+  {
+    label: 'Backup & Restore',
+    icon: 'cloud-upload-outline',
+    color: colors.sun,
+  },
 ];
 
 /**
@@ -192,6 +197,8 @@ const CustomDrawer = ({ children, activeScreen, onNavigate }) => {
   return (
     <View style={styles.container}>
       <MenuTiltContext.Provider value={tilt}>{screen}</MenuTiltContext.Provider>
+      {/* The panel is dark and sits under the status bar */}
+      {isOpen ? <StatusBar barStyle="light-content" /> : null}
 
       <Animated.View
         pointerEvents={isOpen ? 'auto' : 'none'}
@@ -241,13 +248,7 @@ const CustomDrawer = ({ children, activeScreen, onNavigate }) => {
                 pressed && styles.closePressed,
               ]}
             >
-              {({ pressed }) => (
-                <Ionicons
-                  name="close"
-                  size={20}
-                  color={pressed ? colors.ink : colors.white}
-                />
-              )}
+              <Ionicons name="close" size={20} color={colors.cream} />
             </Pressable>
           </View>
         </View>
@@ -286,8 +287,6 @@ const CustomDrawer = ({ children, activeScreen, onNavigate }) => {
             onPress={createTextNote}
             iconName="arrow-forward"
             iconPosition="right"
-            backgroundColor={colors.dark}
-            textColor={colors.white}
             size="sm"
             style={styles.action}
           />
@@ -305,7 +304,7 @@ export default CustomDrawer;
 const styles = StyleSheet.create({
   container: {
     flex: 1,
-    backgroundColor: colors.dark,
+    backgroundColor: colors.background,
   },
 
   fill: {
@@ -354,7 +353,7 @@ const styles = StyleSheet.create({
   brandName: {
     fontFamily: typography.black,
     fontSize: typography.fontSize.title,
-    color: colors.white,
+    color: colors.cream,
     letterSpacing: 0.3,
   },
 
@@ -364,11 +363,11 @@ const styles = StyleSheet.create({
     borderRadius: borderRadius.circle,
     alignItems: 'center',
     justifyContent: 'center',
-    backgroundColor: colors.glassSheen,
+    backgroundColor: colors.creamFaint,
   },
 
   closePressed: {
-    backgroundColor: colors.white,
+    backgroundColor: colors.primary,
   },
 
   menu: {
@@ -380,7 +379,7 @@ const styles = StyleSheet.create({
     marginTop: spacing(0.5),
     marginBottom: spacing(1.25),
     marginHorizontal: spacing(0.5),
-    backgroundColor: colors.glassBorder,
+    backgroundColor: colors.creamFaint,
   },
 
   footer: {
@@ -397,7 +396,6 @@ const styles = StyleSheet.create({
     textAlign: 'center',
     fontFamily: typography.medium,
     fontSize: typography.fontSize.caption,
-    color: colors.gray,
-    opacity: 0.7,
+    color: colors.creamMuted,
   },
 });

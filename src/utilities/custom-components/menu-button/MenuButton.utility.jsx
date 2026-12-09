@@ -6,7 +6,8 @@
 
 import React, { createContext, memo, useContext, useMemo } from 'react';
 import { Animated, Pressable, StyleSheet } from 'react-native';
-import { colors, gap, borderRadius } from '../../../styles/Themes';
+import { gap, borderRadius } from '../../../styles/Themes';
+import { useTone } from '../../custom-hooks/tone/useTone.hook';
 
 /** Animated.Value from the drawer: 0 flat lines, 1 tilted. */
 export const MenuTiltContext = createContext(null);
@@ -20,6 +21,7 @@ const LINES = [0, 1, 2];
  */
 const MenuButton = ({ onPress, plain }) => {
   const progress = useContext(MenuTiltContext);
+  const { field, fieldBorder, fieldText, accent, onAccent } = useTone();
 
   const tilt = useMemo(
     () =>
@@ -44,15 +46,20 @@ const MenuButton = ({ onPress, plain }) => {
       accessibilityLabel="Open menu"
       style={({ pressed }) => [
         styles.button,
+        { backgroundColor: field, borderColor: fieldBorder },
         plain && styles.plain,
-        pressed && styles.pressed,
+        pressed && { backgroundColor: accent },
       ]}
     >
       {({ pressed }) =>
         LINES.map(line => (
           <Animated.View
             key={line}
-            style={[styles.line, pressed && styles.pressedLine, tilt]}
+            style={[
+              styles.line,
+              { backgroundColor: pressed ? onAccent : fieldText },
+              tilt,
+            ]}
           />
         ))
       }
@@ -70,9 +77,7 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'center',
     gap: gap(0.5),
-    backgroundColor: colors.glassFill,
     borderWidth: 1,
-    borderColor: colors.glassBorder,
   },
 
   plain: {
@@ -80,18 +85,9 @@ const styles = StyleSheet.create({
     borderWidth: 0,
   },
 
-  pressed: {
-    backgroundColor: colors.white,
-  },
-
   line: {
     width: 18,
     height: 2,
     borderRadius: borderRadius.small,
-    backgroundColor: colors.white,
-  },
-
-  pressedLine: {
-    backgroundColor: colors.ink,
   },
 });

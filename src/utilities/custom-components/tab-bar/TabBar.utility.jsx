@@ -23,6 +23,7 @@ import {
   borderRadius,
   elevation,
 } from '../../../styles/Themes';
+import { useTone } from '../../custom-hooks/tone/useTone.hook';
 
 const PADDING = spacing(0.5);
 const BORDER = 1;
@@ -34,6 +35,7 @@ const BORDER = 1;
  * @param {(index: number) => void} props.onChange
  */
 const TabBar = ({ tabs, activeTab, onChange }) => {
+  const { accent, onAccent, muted } = useTone();
   const [width, setWidth] = useState(0);
   const slideX = useAnimatedValue(0);
   const segment = width && (width - (PADDING + BORDER) * 2) / tabs.length;
@@ -63,12 +65,16 @@ const TabBar = ({ tabs, activeTab, onChange }) => {
       <Animated.View
         style={[
           styles.slider,
-          { width: segment, transform: [{ translateX: slideX }] },
+          {
+            width: segment,
+            backgroundColor: accent,
+            transform: [{ translateX: slideX }],
+          },
         ]}
       />
       {tabs.map(({ label, icon }, index) => {
         const isActive = index === activeTab;
-        const color = isActive ? colors.white : colors.textMuted;
+        const color = isActive ? onAccent : muted;
         return (
           <Pressable
             key={label}
@@ -94,7 +100,7 @@ const styles = StyleSheet.create({
     padding: PADDING,
     borderRadius: borderRadius.circle,
     borderWidth: BORDER,
-    borderColor: colors.glassBorder,
+    borderColor: colors.secondaryLight,
     backgroundColor: colors.glassFill,
   },
 
@@ -104,7 +110,6 @@ const styles = StyleSheet.create({
     bottom: PADDING,
     left: PADDING,
     borderRadius: borderRadius.circle,
-    backgroundColor: colors.primary,
     ...elevation.depth1,
   },
 

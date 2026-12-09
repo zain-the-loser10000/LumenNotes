@@ -6,7 +6,8 @@
 
 import React, { memo } from 'react';
 import { StyleSheet, Text, View } from 'react-native';
-import { colors, typography, spacing } from '../../../styles/Themes';
+import { typography, spacing } from '../../../styles/Themes';
+import { useTone } from '../../custom-hooks/tone/useTone.hook';
 
 /**
  * @param {object} props
@@ -14,14 +15,21 @@ import { colors, typography, spacing } from '../../../styles/Themes';
  * @param {string} props.title
  * @param {number} [props.count]
  */
-const ScreenHeading = ({ caption, title, count }) => (
-  <View style={styles.container}>
-    <Text style={styles.caption}>{caption}</Text>
-    <Text style={styles.title} accessibilityRole="header">
-      {title} <Text style={styles.count}>{count}</Text>
-    </Text>
-  </View>
-);
+const ScreenHeading = ({ caption, title, count }) => {
+  const { ink, muted, accent } = useTone();
+
+  return (
+    <View style={styles.container}>
+      <Text style={[styles.caption, { color: muted }]}>{caption}</Text>
+      <Text
+        style={[styles.title, { color: ink }]}
+        accessibilityRole="header"
+      >
+        {title} <Text style={[styles.count, { color: accent }]}>{count}</Text>
+      </Text>
+    </View>
+  );
+};
 
 export default memo(ScreenHeading);
 
@@ -34,18 +42,15 @@ const styles = StyleSheet.create({
   caption: {
     fontFamily: typography.medium,
     fontSize: typography.fontSize.label,
-    color: colors.textMuted,
   },
 
   title: {
     fontFamily: typography.black,
     fontSize: typography.fontSize.lg,
-    color: colors.white,
   },
 
   count: {
     fontFamily: typography.bold,
     fontSize: typography.fontSize.xs,
-    color: colors.primaryLight,
   },
 });

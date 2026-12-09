@@ -33,7 +33,7 @@ const BUSY_MS = 900;
 const CARD_GRADIENT = [colors.surfaceAlt, colors.surface];
 const ACCENTS = {
   danger: [colors.error, colors.navTrash],
-  primary: [colors.primary, colors.violet],
+  primary: [colors.primary, colors.primaryLight],
 };
 
 /**
@@ -164,9 +164,13 @@ const Modal = ({ isOpen, ...props }) => {
                     loading={isDanger && isBusy}
                     disabled={!isDanger && isBusy}
                     gradientColors={isSecondary ? undefined : accent}
-                    backgroundColor={isSecondary ? colors.glassFill : undefined}
-                    variant={isDanger ? 'danger' : 'primary'}
-                    textColor={colors.white}
+                    variant={
+                      isDanger
+                        ? 'danger'
+                        : isSecondary
+                        ? 'secondary'
+                        : 'primary'
+                    }
                     style={styles.button}
                   />
                 );
@@ -231,14 +235,14 @@ const styles = StyleSheet.create({
     paddingBottom: spacing(2.5),
     borderRadius: borderRadius.xlarge,
     borderWidth: 1,
-    borderColor: colors.glassBorder,
+    borderColor: colors.secondaryLight,
     ...elevation.glass,
   },
 
   title: {
     fontFamily: typography.bold,
     fontSize: typography.fontSize.title,
-    color: colors.white,
+    color: colors.textPrimary,
     textAlign: 'center',
   },
 
@@ -271,7 +275,7 @@ const styles = StyleSheet.create({
     padding: spacing(0.75),
     borderRadius: BADGE / 2,
     borderWidth: 1,
-    borderColor: colors.glassBorder,
+    borderColor: colors.secondaryLight,
     backgroundColor: colors.surfaceAlt,
   },
 

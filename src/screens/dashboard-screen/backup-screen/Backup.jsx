@@ -105,8 +105,7 @@ const BackupActions = ({
       iconName="cloud-download-outline"
       size="sm"
       loading={busy === restoreKey}
-      backgroundColor={colors.glassFill}
-      textColor={colors.white}
+      variant="secondary"
       onPress={onRestore}
       style={styles.action}
     />
@@ -167,8 +166,7 @@ const BackupScreen = ({ openDrawer }) => {
                 iconName={account ? 'log-out-outline' : 'link-outline'}
                 size="sm"
                 loading={busy === 'connect' || busy === 'disconnect'}
-                backgroundColor={account ? colors.glassFill : undefined}
-                textColor={colors.white}
+                variant={account ? 'secondary' : 'primary'}
                 onPress={account ? disconnect : connect}
               />
             </Card>
@@ -184,7 +182,7 @@ const BackupScreen = ({ openDrawer }) => {
                       value={backup.autoSync}
                       onValueChange={autoSync => setSyncOptions({ autoSync })}
                       trackColor={{
-                        true: colors.primary,
+                        true: colors.secondary,
                         false: colors.border,
                       }}
                       thumbColor={colors.white}
@@ -209,7 +207,14 @@ const BackupScreen = ({ openDrawer }) => {
                           value === frequency && styles.chipActive,
                         ]}
                       >
-                        <Text style={styles.chipText}>{value}</Text>
+                        <Text
+                          style={[
+                            styles.chipText,
+                            value === frequency && styles.chipTextActive,
+                          ]}
+                        >
+                          {value}
+                        </Text>
                       </Pressable>
                     ))}
                   </View>
@@ -334,7 +339,7 @@ const styles = StyleSheet.create({
     marginBottom: spacing(1.5),
     borderRadius: borderRadius.xlarge,
     borderWidth: 1,
-    borderColor: colors.glassBorder,
+    borderColor: colors.secondaryLight,
     backgroundColor: colors.glassFill,
   },
 
@@ -356,7 +361,7 @@ const styles = StyleSheet.create({
   cardTitle: {
     fontFamily: typography.bold,
     fontSize: typography.fontSize.xs,
-    color: colors.white,
+    color: colors.textPrimary,
   },
 
   cardSubtitle: {
@@ -386,18 +391,22 @@ const styles = StyleSheet.create({
     paddingVertical: spacing(0.75),
     borderRadius: borderRadius.xlarge,
     borderWidth: 1,
-    borderColor: colors.glassBorder,
+    borderColor: colors.secondaryLight,
   },
 
   chipActive: {
-    borderColor: colors.primary,
-    backgroundColor: colors.primary,
+    borderColor: colors.secondary,
+    backgroundColor: colors.secondary,
+  },
+
+  chipTextActive: {
+    color: colors.white,
   },
 
   chipText: {
     fontFamily: typography.semiBold,
     fontSize: typography.fontSize.label,
-    color: colors.white,
+    color: colors.textPrimary,
     textTransform: 'capitalize',
   },
 
@@ -411,7 +420,7 @@ const styles = StyleSheet.create({
   days: {
     fontFamily: typography.semiBold,
     fontSize: typography.fontSize.label,
-    color: colors.white,
+    color: colors.textPrimary,
   },
 
   note: {
@@ -421,6 +430,7 @@ const styles = StyleSheet.create({
   },
 
   error: {
+    backgroundColor: colors.errorTint,
     flexDirection: 'row',
     alignItems: 'center',
     gap: gap(1),
@@ -435,6 +445,6 @@ const styles = StyleSheet.create({
     flex: 1,
     fontFamily: typography.medium,
     fontSize: typography.fontSize.label,
-    color: colors.white,
+    color: colors.textPrimary,
   },
 });

@@ -7,83 +7,33 @@
  */
 
 import React, { useEffect, useMemo, useRef } from 'react';
-import { Animated, Easing, StyleSheet, Text, View } from 'react-native';
+import {
+  Animated,
+  Easing,
+  StatusBar,
+  StyleSheet,
+  Text,
+  View,
+} from 'react-native';
 import LinearGradient from 'react-native-linear-gradient';
 import { colors, typography, spacing, borderRadius } from '../../styles/Themes';
 import { useResponsive } from '../../utilities/custom-hooks/custom-responsive/useResponsive.hook';
 import { useSessionCheck } from '../../utilities/custom-hooks/check-session/useSessionCheck.hook';
 
 const BASE = [colors.splashTop, colors.splashMid, colors.splashBottom];
-const ACCENT = [colors.primaryLight, colors.secondary, colors.tertiary];
+const ACCENT = [colors.sun, colors.primaryLight, colors.rose];
 const GLINT = [`${colors.white}00`, `${colors.white}73`, `${colors.white}00`];
 const TITLE = 'Lumen Notes'.split('');
 const MARK_RATIO = 668 / 600;
 
 // Center (x, y) and diameter are fractions of the screen; dx, dy are the drift.
 const AURORA = [
-  {
-    color: colors.primaryLight,
-    alpha: '80',
-    x: 0,
-    y: 0.1,
-    d: 1.3,
-    dx: 60,
-    dy: 40,
-  },
-  {
-    color: colors.primary,
-    alpha: '99',
-    x: 1,
-    y: 0.24,
-    d: 1.5,
-    dx: -50,
-    dy: 60,
-  },
-  {
-    color: colors.primaryDark,
-    alpha: 'B3',
-    x: 0.15,
-    y: 0.52,
-    d: 1.5,
-    dx: 70,
-    dy: -30,
-  },
-  {
-    color: colors.secondaryLight,
-    alpha: '2E',
-    x: 1,
-    y: 0.66,
-    d: 1,
-    dx: -60,
-    dy: -40,
-  },
-  {
-    color: colors.secondary,
-    alpha: '59',
-    x: 0.9,
-    y: 0.86,
-    d: 1.4,
-    dx: -80,
-    dy: -30,
-  },
-  {
-    color: colors.tertiary,
-    alpha: '5C',
-    x: 0.05,
-    y: 0.94,
-    d: 1.4,
-    dx: 70,
-    dy: -50,
-  },
-  {
-    color: colors.tertiaryDark,
-    alpha: '4D',
-    x: 0.7,
-    y: 1.04,
-    d: 1.1,
-    dx: -40,
-    dy: -60,
-  },
+  { color: colors.primary, alpha: '59', x: 0, y: 0.1, d: 1.3, dx: 60, dy: 40 },
+  { color: colors.mint, alpha: '33', x: 1, y: 0.24, d: 1.5, dx: -50, dy: 60 },
+  { color: colors.mint, alpha: '26', x: 0.15, y: 0.52, d: 1.5, dx: 70, dy: -30 },
+  { color: colors.rose, alpha: '40', x: 1, y: 0.66, d: 1, dx: -60, dy: -40 },
+  { color: colors.primaryLight, alpha: '4D', x: 0.9, y: 0.86, d: 1.4, dx: -80, dy: -30 },
+  { color: colors.primary, alpha: '33', x: 0.05, y: 0.94, d: 1.4, dx: 70, dy: -50 },
 ];
 
 const timing = (value, duration, options) =>
@@ -245,15 +195,16 @@ const Splash = () => {
 
   return (
     <LinearGradient colors={BASE} style={styles.container}>
+      <StatusBar barStyle="light-content" />
       <Animated.View
         pointerEvents="none"
         style={[StyleSheet.absoluteFill, { opacity: anim.sky }]}
       >
-        {AURORA.map(({ color, alpha, x, y, d, dx, dy }) => {
+        {AURORA.map(({ color, alpha, x, y, d, dx, dy }, index) => {
           const size = width * d;
           return (
             <Animated.View
-              key={color}
+              key={index}
               style={{
                 ...styles.blob,
                 width: size,
@@ -389,13 +340,13 @@ const styles = StyleSheet.create({
 
   halo: {
     position: 'absolute',
-    experimental_backgroundImage: `radial-gradient(circle closest-side, ${colors.primaryLight}66 0%, ${colors.primary}2E 50%, ${colors.primary}00 100%)`,
+    experimental_backgroundImage: `radial-gradient(circle closest-side, ${colors.sun}59 0%, ${colors.primary}2E 50%, ${colors.primary}00 100%)`,
   },
 
   ring: {
     position: 'absolute',
     borderWidth: 1.5,
-    borderColor: colors.secondaryLight,
+    borderColor: colors.sun,
   },
 
   glintClip: {
@@ -414,16 +365,16 @@ const styles = StyleSheet.create({
 
   letter: {
     fontFamily: typography.black,
-    color: colors.white,
+    color: colors.cream,
   },
 
   letterAccent: {
-    color: colors.secondaryLight,
+    color: colors.sun,
   },
 
   tagline: {
     fontFamily: typography.medium,
-    color: colors.gray,
+    color: colors.creamMuted,
     letterSpacing: 0.4,
     marginTop: spacing(0.5),
   },
@@ -432,7 +383,7 @@ const styles = StyleSheet.create({
     height: 4,
     borderRadius: borderRadius.circle,
     overflow: 'hidden',
-    backgroundColor: colors.glassBorder,
+    backgroundColor: colors.creamFaint,
     marginTop: spacing(4),
   },
 

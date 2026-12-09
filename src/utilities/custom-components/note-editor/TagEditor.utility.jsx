@@ -88,7 +88,7 @@ const styles = StyleSheet.create({
   inputChip: {
     borderWidth: 1,
     borderStyle: 'dashed',
-    borderColor: colors.glassBorder,
+    borderColor: colors.secondaryLight,
   },
 
   tag: {
@@ -102,6 +102,6 @@ const styles = StyleSheet.create({
     padding: 0,
     fontFamily: typography.medium,
     fontSize: typography.fontSize.label,
-    color: colors.white,
+    color: colors.textPrimary,
   },
 });

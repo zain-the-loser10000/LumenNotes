@@ -1,30 +1,43 @@
 /**
  * @file ScreenBackground.utility.jsx
  * @module Components/ScreenBackground
- * @description Static ambient backdrop: soft royal blue, plum and indigo light
- * over the navy base. Drop it in as the first child of a screen.
+ * @description Static backdrop in the screen's own tone: its base color with
+ * three soft glows. Drop it in as the first child of a screen.
  */
 
-import React, { memo } from 'react';
+import React, { memo, useMemo } from 'react';
 import { StyleSheet, View } from 'react-native';
-import { colors } from '../../../styles/Themes';
+import { useTone } from '../../custom-hooks/tone/useTone.hook';
 
-const glow = (position, color, alpha, reach) =>
+const GLOWS = [
+  ['0% 0%', '55%'],
+  ['100% 38%', '48%'],
+  ['0% 100%', '55%'],
+];
+
+const glow = (position, reach, [color, alpha]) =>
   `radial-gradient(circle farthest-corner at ${position}, ${color}${alpha} 0%, ${color}00 ${reach})`;
 
-const ScreenBackground = () => (
-  <View pointerEvents="none" style={styles.fill} />
-);
+const ScreenBackground = () => {
+  const { background, glows } = useTone();
+  const style = useMemo(
+    () => ({
+      ...styles.fill,
+      backgroundColor: background,
+      experimental_backgroundImage: GLOWS.map(([position, reach], index) =>
+        glow(position, reach, glows[index]),
+      ).join(', '),
+    }),
+    [background, glows],
+  );
+
+  return <View pointerEvents="none" style={style} />;
+};
 
 export default memo(ScreenBackground);
 
 const styles = StyleSheet.create({
   fill: {
     ...StyleSheet.absoluteFill,
-    experimental_backgroundImage: [
-      glow('0% 0%', colors.drawerTop, 'A6', '55%'),
-      glow('100% 38%', colors.drawerBottom, '8C', '48%'),
-      glow('0% 100%', colors.drawerMid, '99', '55%'),
-    ].join(', '),
   },
 });

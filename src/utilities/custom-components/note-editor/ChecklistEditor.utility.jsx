@@ -177,7 +177,7 @@ const styles = StyleSheet.create({
     paddingHorizontal: 0,
     fontFamily: typography.medium,
     fontSize: typography.fontSize.xs,
-    color: colors.white,
+    color: colors.textPrimary,
   },
 
   checked: {

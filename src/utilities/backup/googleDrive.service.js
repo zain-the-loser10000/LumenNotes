@@ -53,7 +53,7 @@ export const describeError = error => {
   if (error?.code === statusCodes.PLAY_SERVICES_NOT_AVAILABLE) {
     return 'Google Play services are not available on this phone.';
   }
-  if (/Network request failed|Aborted/i.test(error?.message)) {
+  if (/network|Aborted/i.test(error?.message)) {
     return 'No internet connection.';
   }
   return error?.message || 'Something went wrong.';

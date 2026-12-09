@@ -204,7 +204,7 @@ const NoteEditor = () => {
             style={[
               styles.accent,
               {
-                experimental_backgroundImage: `linear-gradient(90deg, ${accent}, ${colors.violet})`,
+                experimental_backgroundImage: `linear-gradient(90deg, ${accent}, ${colors.sun})`,
               },
             ]}
           />
@@ -268,7 +268,7 @@ const styles = StyleSheet.create({
     marginTop: spacing(1),
     fontFamily: typography.black,
     fontSize: typography.fontSize.xl,
-    color: colors.white,
+    color: colors.textPrimary,
   },
 
   accent: {

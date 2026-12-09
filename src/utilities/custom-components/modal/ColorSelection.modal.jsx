@@ -223,7 +223,7 @@ const styles = StyleSheet.create({
     borderTopRightRadius: borderRadius.xlarge,
     borderWidth: 1,
     borderBottomWidth: 0,
-    borderColor: colors.glassBorder,
+    borderColor: colors.secondaryLight,
     backgroundColor: `${colors.surface}F2`,
     ...elevation.glass,
   },
@@ -233,7 +233,7 @@ const styles = StyleSheet.create({
     width: 40,
     height: 4,
     borderRadius: borderRadius.small,
-    backgroundColor: colors.glassBorder,
+    backgroundColor: colors.secondaryLight,
     marginBottom: spacing(2),
   },
 
@@ -241,7 +241,7 @@ const styles = StyleSheet.create({
     paddingHorizontal: spacing(1),
     fontFamily: typography.bold,
     fontSize: typography.fontSize.title,
-    color: colors.white,
+    color: colors.textPrimary,
   },
 
   subtitle: {
@@ -278,7 +278,7 @@ const styles = StyleSheet.create({
   },
 
   activeRing: {
-    borderColor: colors.white,
+    borderColor: colors.primary,
   },
 
   page: {
@@ -308,6 +308,6 @@ const styles = StyleSheet.create({
 
   activeLabel: {
     fontFamily: typography.bold,
-    color: colors.white,
+    color: colors.textPrimary,
   },
 });

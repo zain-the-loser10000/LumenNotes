@@ -77,8 +77,7 @@ const DeletedNotesScreen = ({ openDrawer }) => {
                     title="Restore all"
                     iconName="arrow-undo-outline"
                     size="sm"
-                    backgroundColor={colors.glassFill}
-                    textColor={colors.white}
+                    variant="secondary"
                     disabled={isSelecting}
                     onPress={restoreAll}
                     style={styles.action}

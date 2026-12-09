@@ -1,80 +1,101 @@
 /**
  * @file Themes.jsx
  * @module styles/Themes
- * @description Centralized theme: colors, palettes, typography, spacing, and elevations.
+ * @description "Ember" palette: warm cream paper, coral accents and deep petrol,
+ * with sun, mint and rose as companions. `tones` gives each screen its own
+ * mix of these, so the app is not one color from top to bottom.
  */
 
-// Palette derived from the app logo (src/assets/logo/logo.png)
 const baseColors = {
-  // Brand
-  primary: '#2E7DFF', // electric blue
-  primaryDark: '#0A3DB8', // deep royal blue
-  primaryLight: '#12C8F5', // cyan edge glow
-  secondary: '#FFB720', // amber beam
-  secondaryLight: '#FFE45C', // golden highlight
-  tertiary: '#FF7A0F', // orange fold
-  tertiaryDark: '#E85D00',
+  // Brand: coral on petrol
+  primary: '#E24A33',
+  primaryLight: '#FF7B5F',
+  primaryDark: '#A92B1A',
+  secondary: '#0F4C57',
+  secondaryLight: '#CFE8E2',
+  tertiary: '#0A343C',
+  tertiaryDark: '#06242A',
 
-  // Surfaces (navy of the logo background)
-  dark: '#02082B',
-  background: '#02082B',
-  surface: '#0B1440',
-  surfaceAlt: '#16215A',
-  border: '#27346F',
+  // Companions
+  sun: '#F6B02A',
+  mint: '#6FD3B5',
+  rose: '#F0647A',
+  cream: '#FFF6E8',
 
-  // Neutrals
+  // Backgrounds & Surfaces
+  dark: '#06242A',
+  background: '#FFF6E8',
+  surface: '#FFFCF6',
+  surfaceAlt: '#FBEBD3',
+  border: '#EAD9BF',
+
+  // Neutrals & Typography Ink
   white: '#FFFFFF',
-  gray: '#D5DBEC',
-  textMuted: '#8D97BD',
+  gray: '#4F6164',
+  ink: '#11262B',
+  textPrimary: '#11262B',
+  textMuted: '#6B7B7D',
 
-  // States
-  success: '#34D399',
-  error: '#FF4D61',
-  warningTint: 'rgba(255, 183, 32, 0.12)',
-  warningBorder: 'rgba(255, 183, 32, 0.28)',
-  primaryTint: 'rgba(46, 125, 255, 0.10)',
-  overlay: 'rgba(2, 8, 43, 0.75)',
-  shadow: '#000',
+  // Semantic States
+  success: '#2FA67C',
+  warning: '#F6B02A',
+  error: '#D93A3A',
+  warningTint: 'rgba(246, 176, 42, 0.16)',
+  warningBorder: 'rgba(246, 176, 42, 0.42)',
+  errorTint: 'rgba(217, 58, 58, 0.10)',
+  primaryTint: 'rgba(226, 74, 51, 0.12)',
 
-  // Splash base; the brand colors glow on top of it
-  splashTop: '#0F2A6E',
-  splashMid: '#1A2563',
-  splashBottom: '#2B2152',
+  // Overlays & Shadows
+  overlay: 'rgba(17, 38, 43, 0.45)',
+  scrim: 'rgba(17, 38, 43, 0.35)',
+  shadow: '#11262B',
 
-  // Drawer gradient: royal blue through indigo into plum
-  drawerTop: '#14398F',
-  drawerMid: '#2B2874',
-  drawerBottom: '#4B2263',
-  ink: '#16181F',
+  // Splash Gradient (deep petrol)
+  splashTop: '#0F4C57',
+  splashMid: '#0B3A43',
+  splashBottom: '#072A31',
 
-  // One accent per drawer item
-  navArchive: '#7657E8',
-  navTrash: '#E0484F',
-  violet: '#7657E8',
-  // Fold color of notes that have none picked
-  noteAccents: ['#12C8F5', '#7657E8', '#34D399', '#FF6B8B', '#FF9F45'],
-  scrim: 'rgba(0, 0, 0, 0.45)',
+  // Drawer Gradient (deep petrol)
+  drawerTop: '#115A67',
+  drawerMid: '#0C424C',
+  drawerBottom: '#08303A',
 
-  // White at the strengths note cards use
-  hairline: 'rgba(255, 255, 255, 0.05)',
-  ring: 'rgba(255, 255, 255, 0.3)',
-  textFaint: 'rgba(255, 255, 255, 0.4)',
-  textSoft: 'rgba(255, 255, 255, 0.9)',
+  // Navigation Accents
+  navArchive: '#6FD3B5',
+  navTrash: '#F0647A',
 
-  // Frosted glass surfaces
-  glassFill: 'rgba(255, 255, 255, 0.07)',
-  glassBorder: 'rgba(255, 255, 255, 0.14)',
-  glassSheen: 'rgba(255, 255, 255, 0.10)',
+  // Note Accents
+  noteAccents: [
+    '#E24A33', // Coral
+    '#F6B02A', // Sun
+    '#3BBF97', // Mint
+    '#0F4C57', // Petrol
+    '#F0647A', // Rose
+  ],
+
+  // Borders & Text Opacities
+  hairline: 'rgba(17, 38, 43, 0.08)',
+  ring: 'rgba(226, 74, 51, 0.30)',
+  textFaint: 'rgba(17, 38, 43, 0.40)',
+  textSoft: 'rgba(17, 38, 43, 0.85)',
+  creamMuted: 'rgba(255, 246, 232, 0.62)',
+  creamFaint: 'rgba(255, 246, 232, 0.10)',
+  whiteSoft: 'rgba(255, 255, 255, 0.22)',
+
+  // Frosted Glass
+  glassFill: 'rgba(255, 255, 255, 0.72)',
+  glassBorder: 'rgba(255, 255, 255, 0.90)',
+  glassSheen: 'rgba(255, 255, 255, 0.50)',
 };
 
+// Default Light Theme
 export const lightColors = {
   ...baseColors,
-  // The app is dark-only for now; add light-mode overrides here.
 };
 
-export const darkColors = {
-  ...baseColors,
-};
+// Compatibility export.
+// The application currently uses one palette only.
+export const darkColors = lightColors;
 
 const shared = {
   typography: {
@@ -98,6 +119,7 @@ const shared = {
       display: 34,
       xxl: 40,
     },
+
     lineHeight: {
       xs: 16,
       sm: 20,
@@ -122,39 +144,132 @@ const shared = {
   },
 
   elevation: {
-    glass: { boxShadow: '0px 8px 24px rgba(0, 0, 0, 0.28)' },
+    glass: {
+      boxShadow: '0px 8px 24px rgba(17, 38, 43, 0.10)',
+    },
+
     depth1: {
-      shadowColor: baseColors.shadow,
+      shadowColor: '#11262B',
       shadowOffset: { width: 0, height: 1 },
-      shadowOpacity: 0.2,
-      shadowRadius: 1.41,
+      shadowOpacity: 0.06,
+      shadowRadius: 2,
       elevation: 2,
     },
+
     depth2: {
-      shadowColor: baseColors.shadow,
+      shadowColor: '#11262B',
       shadowOffset: { width: 0, height: 3 },
-      shadowOpacity: 0.3,
-      shadowRadius: 4.65,
-      elevation: 6,
+      shadowOpacity: 0.08,
+      shadowRadius: 5,
+      elevation: 4,
     },
+
     depth3: {
-      shadowColor: baseColors.shadow,
+      shadowColor: '#11262B',
       shadowOffset: { width: 0, height: 6 },
-      shadowOpacity: 0.4,
+      shadowOpacity: 0.1,
       shadowRadius: 10,
-      elevation: 12,
+      elevation: 7,
     },
   },
 };
 
-export const colors = darkColors;
+// Application uses one palette.
+export const colors = lightColors;
+
 export const { typography, spacing, gap, borderRadius, elevation } = shared;
+
+/**
+ * Colors a screen paints itself with. `field` is the search bar and menu
+ * button, `accent` the heading count, tabs and highlights, and `onAccent` what
+ * is drawn on top of the accent.
+ */
+export const tones = {
+  // Cream paper with a petrol search bar
+  notes: {
+    background: colors.cream,
+    glows: [
+      [colors.primaryLight, '40'],
+      [colors.sun, '4D'],
+      [colors.mint, '40'],
+    ],
+    ink: colors.ink,
+    muted: colors.textMuted,
+    accent: colors.primary,
+    onAccent: colors.white,
+    field: colors.secondary,
+    fieldBorder: colors.secondary,
+    fieldText: colors.cream,
+    fieldMuted: colors.creamMuted,
+    statusBar: 'dark-content',
+  },
+
+  // Deep petrol with mint, for things put away
+  archived: {
+    background: colors.tertiary,
+    glows: [
+      [colors.mint, '40'],
+      [colors.secondary, 'CC'],
+      [colors.sun, '26'],
+    ],
+    ink: colors.cream,
+    muted: colors.creamMuted,
+    accent: colors.mint,
+    onAccent: colors.ink,
+    field: colors.cream,
+    fieldBorder: colors.cream,
+    fieldText: colors.ink,
+    fieldMuted: colors.textMuted,
+    statusBar: 'light-content',
+  },
+
+  // Blush pink, for the trash
+  deleted: {
+    background: '#FFE1D9',
+    glows: [
+      [colors.rose, '4D'],
+      [colors.primaryLight, '40'],
+      [colors.sun, '33'],
+    ],
+    ink: colors.ink,
+    muted: colors.gray,
+    accent: colors.primary,
+    onAccent: colors.white,
+    field: colors.white,
+    fieldBorder: colors.primaryLight,
+    fieldText: colors.ink,
+    fieldMuted: colors.textMuted,
+    statusBar: 'dark-content',
+  },
+
+  // Fresh mint with petrol controls
+  backup: {
+    background: '#D3F1E5',
+    glows: [
+      [colors.mint, '66'],
+      [colors.sun, '40'],
+      [colors.secondaryLight, 'B3'],
+    ],
+    ink: colors.ink,
+    muted: colors.gray,
+    accent: colors.secondary,
+    onAccent: colors.white,
+    field: colors.white,
+    fieldBorder: colors.secondary,
+    fieldText: colors.ink,
+    fieldMuted: colors.textMuted,
+    statusBar: 'dark-content',
+  },
+};
 
 export const theme = {
   ...shared,
   colors,
+  tones,
   palettes: {
     light: lightColors,
     dark: darkColors,
   },
 };
+
+export default theme;

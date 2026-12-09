@@ -16,15 +16,16 @@ import {
   borderRadius,
   elevation,
 } from '../../../styles/Themes';
+import { useTone } from '../../custom-hooks/tone/useTone.hook';
 import { useResponsive } from '../../custom-hooks/custom-responsive/useResponsive.hook';
 
-const TILE = [colors.primary, colors.violet];
+const TILE = [colors.primary, colors.sun];
 const CARD = [colors.surfaceAlt, colors.surface];
 const LINES = ['100%', '78%', '54%'];
 const SPARKLES = [
   { top: 6, left: 22, size: 18, color: colors.secondaryLight },
   { top: 34, right: 10, size: 13, color: colors.primaryLight },
-  { bottom: 14, left: 8, size: 11, color: colors.white },
+  { bottom: 14, left: 8, size: 11, color: colors.primary },
 ];
 
 const range = (value, from, to) =>
@@ -106,11 +107,18 @@ const useEmptyMotion = () => {
 const EmptyState = ({ icon, title, subtitle }) => {
   const { moderateScale } = useResponsive();
   const motion = useEmptyMotion();
+  const { ink, muted, accent } = useTone();
+  const halo = useMemo(
+    () => ({
+      experimental_backgroundImage: `radial-gradient(circle closest-side, ${accent}4D 0%, ${accent}26 55%, ${accent}00 100%)`,
+    }),
+    [accent],
+  );
 
   return (
     <View style={styles.container}>
       <Animated.View style={[styles.stage, motion.stage]}>
-        <View style={styles.halo} />
+        <View style={[styles.halo, halo]} />
         <Animated.View style={[styles.card, styles.sideCard, motion.left]} />
         <Animated.View style={[styles.card, styles.sideCard, motion.right]} />
 
@@ -139,7 +147,7 @@ const EmptyState = ({ icon, title, subtitle }) => {
         <Text
           style={[
             styles.title,
-            { fontSize: moderateScale(typography.fontSize.md) },
+            { color: ink, fontSize: moderateScale(typography.fontSize.md) },
           ]}
         >
           {title}
@@ -148,7 +156,7 @@ const EmptyState = ({ icon, title, subtitle }) => {
           <Text
             style={[
               styles.subtitle,
-              { fontSize: moderateScale(typography.fontSize.label) },
+              { color: muted, fontSize: moderateScale(typography.fontSize.label) },
             ]}
           >
             {subtitle}
@@ -181,7 +189,6 @@ const styles = StyleSheet.create({
     position: 'absolute',
     width: 300,
     height: 300,
-    experimental_backgroundImage: `radial-gradient(circle closest-side, ${colors.primary}4D 0%, ${colors.violet}26 55%, ${colors.violet}00 100%)`,
   },
 
   card: {
@@ -190,7 +197,7 @@ const styles = StyleSheet.create({
     height: 142,
     borderRadius: borderRadius.large,
     borderWidth: 1,
-    borderColor: colors.glassBorder,
+    borderColor: colors.secondaryLight,
     overflow: 'hidden',
     ...elevation.glass,
   },
@@ -218,7 +225,7 @@ const styles = StyleSheet.create({
     height: 7,
     borderRadius: borderRadius.small,
     marginBottom: spacing(1),
-    backgroundColor: colors.glassBorder,
+    backgroundColor: colors.secondaryLight,
   },
 
   sparkle: {
@@ -227,14 +234,12 @@ const styles = StyleSheet.create({
 
   title: {
     fontFamily: typography.bold,
-    color: colors.white,
     textAlign: 'center',
   },
 
   subtitle: {
     marginTop: spacing(1),
     fontFamily: typography.medium,
-    color: colors.textMuted,
     textAlign: 'center',
   },
 });

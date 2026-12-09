@@ -33,7 +33,7 @@ import {
 } from '../../../styles/Themes';
 import { useResponsive } from '../../custom-hooks/custom-responsive/useResponsive.hook';
 
-const SHEEN = [colors.glassSheen, 'transparent'];
+const SHEEN = [`${colors.white}1F`, 'transparent'];
 const SHAKE = [-8, 7, -5, 3, 0];
 
 /**
@@ -285,7 +285,7 @@ const styles = StyleSheet.create({
     paddingHorizontal: spacing(2),
     borderRadius: borderRadius.large,
     borderWidth: 1,
-    borderColor: colors.glassBorder,
+    borderColor: colors.secondaryLight,
     backgroundColor: colors.glassFill,
     // Clips the sheen to whatever shape the box has
     overflow: 'hidden',
@@ -305,7 +305,7 @@ const styles = StyleSheet.create({
     borderRadius: borderRadius.regular,
     borderWidth: 1.5,
     borderColor: colors.primary,
-    boxShadow: `0px 0px 18px ${colors.primary}80`,
+    boxShadow: `0px 0px 18px ${colors.primary}33`,
   },
 
   errorRing: {
@@ -324,7 +324,7 @@ const styles = StyleSheet.create({
     paddingVertical: 0,
     paddingHorizontal: 0,
     fontFamily: typography.medium,
-    color: colors.white,
+    color: colors.textPrimary,
   },
 
   multilineWrapper: {

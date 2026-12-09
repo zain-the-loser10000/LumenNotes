@@ -16,7 +16,7 @@ const COPIED_MS = 1500;
 const IconButton = ({
   icon,
   label,
-  color = colors.white,
+  color = colors.textPrimary,
   disabled,
   onPress,
 }) => (
@@ -75,7 +75,7 @@ const EditorToolbar = ({
         <IconButton
           icon={isPinned ? 'pin' : 'pin-outline'}
           label={isPinned ? 'Unpin' : 'Pin'}
-          color={isPinned ? colors.primaryLight : colors.white}
+          color={isPinned ? colors.primary : colors.textPrimary}
           disabled={!canAct}
           onPress={onPin}
         />
@@ -88,7 +88,7 @@ const EditorToolbar = ({
         <IconButton
           icon={isCopied ? 'checkmark-circle' : 'copy-outline'}
           label="Copy"
-          color={isCopied ? colors.success : colors.white}
+          color={isCopied ? colors.success : colors.textPrimary}
           disabled={!canAct}
           onPress={copy}
         />
@@ -111,7 +111,7 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     borderRadius: borderRadius.xlarge,
     borderWidth: 1,
-    borderColor: colors.glassBorder,
+    borderColor: colors.secondaryLight,
     backgroundColor: colors.glassFill,
   },
 

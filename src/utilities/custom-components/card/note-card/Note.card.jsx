@@ -20,6 +20,9 @@ import { useResponsive } from '../../../custom-hooks/custom-responsive/useRespon
 const FOLD = 30;
 /** The same cut measured along the 225deg gradient line. */
 const CUT = FOLD / Math.SQRT2;
+/** Selection ring width, and where its diagonal starts on the larger box. */
+const RING = 2;
+const RING_CUT = CUT - RING + RING * Math.SQRT2;
 const PREVIEW_ITEMS = 3;
 const MONTHS = 'Jan Feb Mar Apr May Jun Jul Aug Sep Oct Nov Dec'.split(' ');
 
@@ -132,6 +135,8 @@ const NoteCard = ({ note, isSelected = false, onPress, onLongPress }) => {
         },
       ]}
     >
+      {isSelected ? <View pointerEvents="none" style={styles.ring} /> : null}
+
       <Pressable
         accessibilityRole="button"
         accessibilityState={{ selected: isSelected }}
@@ -142,7 +147,7 @@ const NoteCard = ({ note, isSelected = false, onPress, onLongPress }) => {
         style={[
           styles.card,
           {
-            experimental_backgroundImage: `linear-gradient(225deg, transparent 0px, transparent ${CUT}px, ${accent}66 ${CUT}px, ${colors.surface}F2 62%, ${colors.surface}F2 100%)`,
+            experimental_backgroundImage: `linear-gradient(225deg, transparent 0px, transparent ${CUT}px, ${accent}4D ${CUT}px, ${accent}2B 100%), linear-gradient(225deg, transparent 0px, transparent ${CUT}px, ${colors.surface} ${CUT}px, ${colors.surface} 100%)`,
           },
         ]}
       >
@@ -164,7 +169,7 @@ const NoteCard = ({ note, isSelected = false, onPress, onLongPress }) => {
               <Text
                 key={index}
                 numberOfLines={1}
-                style={[styles.tag, { color: accent }]}
+                style={styles.tag}
               >
                 #{tag}
               </Text>
@@ -192,7 +197,7 @@ const NoteCard = ({ note, isSelected = false, onPress, onLongPress }) => {
         ]}
       >
         {isPinned ? (
-          <Ionicons name="pin" size={12} color={colors.dark} />
+          <Ionicons name="pin" size={12} color={colors.white} />
         ) : null}
       </View>
 
@@ -233,12 +238,19 @@ const styles = StyleSheet.create({
     padding: spacing(0.5),
   },
 
+  ring: {
+    position: 'absolute',
+    top: -RING,
+    left: -RING,
+    right: -RING,
+    bottom: -RING,
+    borderRadius: borderRadius.large + RING,
+    borderTopRightRadius: 0,
+    experimental_backgroundImage: `linear-gradient(225deg, transparent 0px, transparent ${RING_CUT}px, ${colors.primaryLight} ${RING_CUT}px, ${colors.primaryLight} 100%)`,
+  },
+
   selection: {
     ...StyleSheet.absoluteFill,
-    borderWidth: 2,
-    borderColor: colors.primaryLight,
-    borderRadius: borderRadius.large,
-    borderTopRightRadius: borderRadius.xlarge,
     alignItems: 'flex-end',
     justifyContent: 'flex-end',
     padding: spacing(0.75),
@@ -249,7 +261,7 @@ const styles = StyleSheet.create({
     marginBottom: spacing(0.75),
     fontFamily: typography.bold,
     fontSize: typography.fontSize.xs,
-    color: colors.white,
+    color: colors.textPrimary,
   },
 
   content: {
@@ -290,7 +302,7 @@ const styles = StyleSheet.create({
     height: 4,
     borderRadius: borderRadius.small,
     overflow: 'hidden',
-    backgroundColor: colors.glassBorder,
+    backgroundColor: colors.secondaryLight,
   },
 
   progress: {

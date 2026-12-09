@@ -18,11 +18,11 @@ import {
 } from 'react-native';
 import { useSelector } from 'react-redux';
 import {
-  colors,
   typography,
   spacing,
   borderRadius,
 } from '../../../../styles/Themes';
+import { useTone } from '../../../custom-hooks/tone/useTone.hook';
 import SearchBar from '../../search-bar/SearchBar.utility';
 
 const PLACEHOLDER_AVATAR = require('../../../../assets/placeHolder/placeholder.png');
@@ -43,6 +43,7 @@ const Header = ({
   onPress,
 }) => {
   const account = useSelector(state => state.backup.account);
+  const { accent, onAccent } = useTone();
   const opacity = useRef(new Animated.Value(0)).current;
 
   useEffect(() => {
@@ -67,8 +68,14 @@ const Header = ({
       <TouchableOpacity activeOpacity={0.8} onPress={onPress}>
         {account ? (
           // The photo covers the initial, which stays if there is none to load
-          <View style={[styles.avatar, styles.initialAvatar]}>
-            <Text style={styles.initial}>
+          <View
+            style={[
+              styles.avatar,
+              styles.initialAvatar,
+              { backgroundColor: accent },
+            ]}
+          >
+            <Text style={[styles.initial, { color: onAccent }]}>
               {(account.name || account.email).charAt(0).toUpperCase()}
             </Text>
             {account.photo ? (
@@ -105,13 +112,11 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'center',
     overflow: 'hidden',
-    backgroundColor: colors.navArchive,
   },
 
   initial: {
     fontFamily: typography.bold,
     fontSize: typography.fontSize.sm,
-    color: colors.white,
   },
 
   photo: {

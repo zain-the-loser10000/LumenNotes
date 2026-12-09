@@ -22,9 +22,9 @@ import Loader from '../loader/Loader.utility';
 
 const VARIANTS = {
   primary: { background: colors.primary, text: colors.white },
-  secondary: { background: colors.secondary, text: colors.dark },
-  tertiary: { background: colors.tertiary, text: colors.dark },
-  danger: { background: colors.error, text: colors.dark },
+  secondary: { background: colors.secondary, text: colors.cream },
+  tertiary: { background: colors.tertiary, text: colors.white },
+  danger: { background: colors.error, text: colors.white },
   outline: {
     background: 'transparent',
     text: colors.primary,

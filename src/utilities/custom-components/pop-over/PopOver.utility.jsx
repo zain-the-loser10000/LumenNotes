@@ -33,7 +33,7 @@ import {
   elevation,
 } from '../../../styles/Themes';
 
-const GRADIENT = [colors.primary, colors.violet];
+const GRADIENT = [colors.primaryLight, colors.primaryDark];
 const GRADIENT_START = { x: 0, y: 0 };
 const GRADIENT_END = { x: 1, y: 1 };
 
@@ -48,7 +48,7 @@ const NOTE_TYPES = [
   {
     type: 'checklist',
     icon: 'checkbox-outline',
-    color: colors.violet,
+    color: colors.secondary,
     label: 'Checklist',
     hint: 'To-dos you can tick off',
   },
@@ -254,7 +254,7 @@ const styles = StyleSheet.create({
     right: spacing(2.8),
     borderRadius: borderRadius.xlarge,
     borderWidth: 1,
-    borderColor: colors.glassBorder,
+    borderColor: colors.secondaryLight,
     backgroundColor: colors.surface,
     transformOrigin: 'bottom right',
     ...elevation.glass,
@@ -292,7 +292,7 @@ const styles = StyleSheet.create({
   label: {
     fontFamily: typography.semiBold,
     fontSize: typography.fontSize.xs,
-    color: colors.white,
+    color: colors.textPrimary,
   },
 
   hint: {
@@ -311,7 +311,7 @@ const styles = StyleSheet.create({
     height: 60,
     borderRadius: borderRadius.circle,
     borderWidth: 1,
-    borderColor: colors.glassBorder,
+    borderColor: colors.secondaryLight,
     alignItems: 'center',
     justifyContent: 'center',
   },

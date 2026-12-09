@@ -73,7 +73,7 @@ const TINTS = {
   restore: colors.success,
   delete: colors.error,
   pin: colors.primaryLight,
-  archive: colors.violet,
+  archive: colors.secondary,
   color: colors.success,
   trash: colors.error,
 };
@@ -361,7 +361,7 @@ const styles = StyleSheet.create({
     transformOrigin: 'right center',
     borderWidth: 1,
     borderRightWidth: 0,
-    borderColor: colors.glassBorder,
+    borderColor: colors.secondaryLight,
     backgroundColor: `${colors.surfaceAlt}CC`,
     ...elevation.glass,
   },
@@ -397,7 +397,7 @@ const styles = StyleSheet.create({
     marginTop: spacing(0.25),
     fontFamily: typography.semiBold,
     fontSize: typography.fontSize.caption,
-    color: colors.white,
+    color: colors.textPrimary,
   },
 
   hub: {
@@ -409,12 +409,12 @@ const styles = StyleSheet.create({
     backgroundColor: colors.glassSheen,
     borderWidth: 1,
     borderRightWidth: 0,
-    borderColor: colors.glassBorder,
+    borderColor: colors.secondaryLight,
   },
 
   count: {
     fontFamily: typography.black,
     fontSize: typography.fontSize.md,
-    color: colors.white,
+    color: colors.textPrimary,
   },
 });

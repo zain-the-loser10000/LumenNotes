@@ -25,7 +25,7 @@ const MAIN_OPTIONS = { animation: 'fade' };
 
 const AppNavigator = () => (
   <>
-    <StatusBar barStyle="light-content" />
+    <StatusBar barStyle="dark-content" />
     <Stack.Navigator initialRouteName="Splash" screenOptions={SCREEN_OPTIONS}>
       <Stack.Screen name="Splash" component={Splash} />
       <Stack.Screen name="Main" component={MainLayout} options={MAIN_OPTIONS} />

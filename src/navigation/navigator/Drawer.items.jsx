@@ -36,8 +36,17 @@ const useEntrance = (reveal, index) =>
 
 const RowContent = ({ item, isActive }) => (
   <>
-    <View style={[styles.tile, { backgroundColor: item.color }]}>
-      <Ionicons name={item.icon} size={16} color={colors.white} />
+    <View
+      style={[
+        styles.tile,
+        { backgroundColor: isActive ? colors.whiteSoft : item.color },
+      ]}
+    >
+      <Ionicons
+        name={item.icon}
+        size={16}
+        color={colors.white}
+      />
     </View>
     <Text style={[styles.label, isActive && styles.activeLabel]}>
       {item.label}
@@ -46,7 +55,7 @@ const RowContent = ({ item, isActive }) => (
 );
 
 /**
- * Main row: springs when pressed and crossfades into a white pill when
+ * Main row: springs when pressed and crossfades into a teal pill when
  * active.
  */
 export const NavRow = memo(
@@ -111,7 +120,7 @@ const styles = StyleSheet.create({
     marginBottom: spacing(1.25),
     borderRadius: borderRadius.regular,
     overflow: 'hidden',
-    backgroundColor: colors.glassFill,
+    backgroundColor: colors.creamFaint,
   },
 
   activeLayer: {
@@ -119,7 +128,7 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'center',
     paddingHorizontal: spacing(1),
-    backgroundColor: colors.white,
+    backgroundColor: colors.primary,
   },
 
   tile: {
@@ -135,10 +144,10 @@ const styles = StyleSheet.create({
     marginLeft: spacing(1.25),
     fontFamily: typography.bold,
     fontSize: typography.fontSize.xs,
-    color: colors.white,
+    color: colors.cream,
   },
 
   activeLabel: {
-    color: colors.ink,
+    color: colors.white,
   },
 });

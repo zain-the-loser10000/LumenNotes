@@ -10,6 +10,7 @@ import { StyleSheet } from 'react-native';
 import InputField from '../input-field/InputField.utility';
 import MenuButton from '../menu-button/MenuButton.utility';
 import { spacing, borderRadius } from '../../../styles/Themes';
+import { useTone } from '../../custom-hooks/tone/useTone.hook';
 
 /**
  * Memoized: pass stable `onChangeText` and `onMenuPress` references.
@@ -28,6 +29,12 @@ const SearchBar = ({
   placeholder = 'Search notes',
   height = 46,
 }) => {
+  const { field, fieldBorder, fieldText, fieldMuted } = useTone();
+  const fieldStyle = useMemo(
+    () => [styles.field, { backgroundColor: field, borderColor: fieldBorder }],
+    [field, fieldBorder],
+  );
+  const inputStyle = useMemo(() => ({ color: fieldText }), [fieldText]);
   const menu = useMemo(
     () => <MenuButton plain onPress={onMenuPress} />,
     [onMenuPress],
@@ -45,9 +52,11 @@ const SearchBar = ({
       onRightIconPress={clear}
       returnKeyType="search"
       autoCorrect={false}
+      placeholderTextColor={fieldMuted}
       height={height}
       style={styles.container}
-      fieldStyle={styles.field}
+      fieldStyle={fieldStyle}
+      inputStyle={inputStyle}
     />
   );
 };
