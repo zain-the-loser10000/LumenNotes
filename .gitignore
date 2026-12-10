@@ -81,3 +81,7 @@ yarn-error.log
 # Built apps
 *.apk
 *.aab
+
+# Hosted legal pages (deployed to Firebase, kept out of the repo)
+privacy-policy/
+terms-of-service/
